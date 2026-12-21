@@ -62,14 +62,36 @@ export function messageText(msg: MessageContent): string {
   return [text, ...new Set(hidden)].filter(Boolean).join('\n');
 }
 
-export type StartLink = { kind: 'join' | 'create'; code: string };
+export interface Command {
+  /** Lower case, without the slash and the bot's @username: "reminder". Empty for a lone "/". */
+  name: string;
+  /** Everything after it: "7:30". */
+  args: string;
+}
 
 /**
- * The parameter of a t.me/<bot>?start=… link, which Telegram sends as
- * "/start <param>": j_<code> joins a space, c_<code> starts one.
+ * Any text that starts with "/" is a command and never lands in a list, even
+ * when it's mistyped: "/newcode.", "/Reminder@kompot_bot 7:30", "/ ".
  */
-export function parseStart(text: string): StartLink | null {
-  const match = text.trim().match(/^\/start(?:@\w+)?\s+([jc])_([A-Za-z0-9_-]{8,40})$/);
+export function parseCommand(text: string): Command | null {
+  const trimmed = text.trim();
+  if (!trimmed.startsWith('/')) return null;
+  const match = /^\/([A-Za-z0-9_]*)(?:@\w+)?([\s\S]*)$/.exec(trimmed)!;
+  // Strip punctuation glued to the name ("/newcode.") along with the spaces.
+  return { name: match[1]!.toLowerCase(), args: match[2]!.replace(/^[\s.,!?;:]+/, '').trim() };
+}
+
+export type StartLink = { kind: 'join' | 'create'; code: string };
+
+/** The parameter of a t.me/<bot>?start=<param> link: j_<code> joins a space, c_<code> starts one. */
+export function parseStartParam(param: string): StartLink | null {
+  const match = param.trim().match(/^([jc])_([A-Za-z0-9_-]{8,40})$/);
   if (!match) return null;
   return { kind: match[1] === 'j' ? 'join' : 'create', code: match[2]! };
+}
+
+/** The same, from the whole message: Telegram sends the link as "/start <param>". */
+export function parseStart(text: string): StartLink | null {
+  const command = parseCommand(text);
+  return command?.name === 'start' ? parseStartParam(command.args) : null;
 }

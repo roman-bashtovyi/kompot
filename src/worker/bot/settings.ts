@@ -4,10 +4,10 @@ import type { Chat } from './chat';
 
 // /reminder: the morning digest time, without opening the app.
 
-export const isReminderCommand = (text: string) => text === '/reminder' || text.startsWith('/reminder ') || text.startsWith('/reminder@');
-
-export async function handleReminderCommand(chat: Chat, text: string): Promise<void> {
-  const arg = text.split(/\s+/)[1]?.toLowerCase();
+/** /reminder, /reminder 7:30 or /reminder off. */
+export async function handleReminderCommand(chat: Chat, args: string): Promise<void> {
+  // "7:30." works too: people end messages with punctuation.
+  const arg = args.split(/\s+/)[0]?.toLowerCase().replace(/[.,!?;]+$/, '');
   if (!arg) {
     const { remind_at } = await settingsOf(chat.env, chat.from.id);
     return void (await chat.send(

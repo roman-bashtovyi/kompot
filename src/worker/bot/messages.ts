@@ -23,6 +23,11 @@ export const HELP = `Перешли мені будь-яке повідомле�
 
 Інші команди: /reminder час ранкового нагадування, /invite запрошення для твоєї людини, /leave вийти з простору.`;
 
+export const UNKNOWN_COMMAND = 'Не знаю такої команди. Усе, що я вмію, є в /help.';
+
+/** Commands never go into lists; a leftover from before the bot knew that is refused too. */
+export const NOT_A_COMMAND_PLACE = 'Команди не додаються в списки.';
+
 export const NEEDS_TEXT = 'Для цього потрібен текст. Фото можна додати лише у вішлист.';
 
 export const INVITE_TEXT = 'Приєднуйся до нашого Компоту: задачі, покупки, вішлисти та ідеї на двох.';
