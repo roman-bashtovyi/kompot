@@ -42,7 +42,8 @@ export interface Wish {
   title: string;
   url: string | null;
   price: string | null;
-  image_url: string | null;
+  /** Photo links in display order; the first one is the cover. */
+  images: string[];
   notes: string;
   created_by: UserId;
   created_at: number;
@@ -81,7 +82,10 @@ export interface ShoppingItem {
 
 export type TaskInput = Pick<Task, 'title' | 'notes' | 'assignee_id' | 'due_date' | 'repeat_rule' | 'remind_time'>;
 export type ShoppingInput = Pick<ShoppingItem, 'title'>;
-export type WishInput = Pick<Wish, 'owner_id' | 'title' | 'url' | 'price' | 'image_url' | 'notes'>;
+export type WishInput = Pick<Wish, 'owner_id' | 'title' | 'url' | 'price' | 'images' | 'notes'>;
+
+/** How many photos one wish can have. */
+export const MAX_WISH_IMAGES = 10;
 export type IdeaInput = Pick<Idea, 'title' | 'notes' | 'category'>;
 
 export interface LinkPreview {

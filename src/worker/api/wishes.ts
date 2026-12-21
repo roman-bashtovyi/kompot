@@ -1,31 +1,40 @@
 import { Hono } from 'hono';
-import type { Wish } from '../../shared/types';
+import { HTTPException } from 'hono/http-exception';
+import { MAX_WISH_IMAGES, type Wish, type WishInput } from '../../shared/types';
 import { announceWish } from '../announce';
-import { insertWish } from '../db';
+import type { SpaceStore } from '../data/store';
+import { insertWish, wishFromRow, type WishRow } from '../db';
 import type { AppEnv } from '../env';
-import { withSignedImage } from '../files';
-import { body, idParam, optionalImage, optionalText, optionalUrl, personOrShared, requiredText } from '../input';
+import { fileKeyOf, signImages } from '../files';
+import { body, idParam, imageList, optionalText, optionalUrl, personOrShared, requiredText } from '../input';
 import { linkPreview } from '../preview';
 import { appUrlOf, lifecycleRoutes, oneOr404, toggleRoute, type Present } from './common';
 
 export const wishes = new Hono<AppEnv>();
 
 /** Our pictures go out as signed, expiring links. */
-const present: Present<Wish> = (wish, c) => withSignedImage(c.env.BOT_TOKEN, wish);
+const signed: Present<Wish> = async (wish, c) => ({ ...wish, images: await signImages(c.env.BOT_TOKEN, wish.images) });
+const present: Present<WishRow, Wish> = (row, c) => signed(wishFromRow(row), c);
 
-function readInput(data: Record<string, unknown>, members: number[]) {
+async function readInput(data: Record<string, unknown>, members: number[], store: SpaceStore): Promise<WishInput> {
+  const images = imageList(data.images, 'images', MAX_WISH_IMAGES);
+  // Uploaded pictures may only come from this space: a wish can't be used to
+  // get a signed link to another couple's photo.
+  const keys = images.map(fileKeyOf).filter((key): key is string => key !== null);
+  const own = await store.ownFileKeys(keys);
+  if (keys.some((key) => !own.has(key))) throw new HTTPException(400, { message: 'images: unknown picture' });
   return {
     owner_id: personOrShared(data.owner_id, 'owner_id', members),
     title: requiredText(data.title, 'title', 200),
     url: optionalUrl(data.url, 'url'),
     price: optionalText(data.price, 'price', 50),
-    image_url: optionalImage(data.image_url, 'image_url'),
+    images,
     notes: optionalText(data.notes, 'notes', 2000) ?? '',
   };
 }
 
 wishes.get('/', async (c) => {
-  const rows = await c.var.store.list<Wish>('wishes');
+  const rows = await c.var.store.list<WishRow>('wishes');
   return c.json(await Promise.all(rows.map((w) => present(w, c))));
 });
 
@@ -36,22 +45,22 @@ wishes.get('/preview', async (c) => {
 });
 
 wishes.post('/', async (c) => {
-  const wish = await insertWish(c.var.store, readInput(await body(c.req), c.var.space.members), c.var.user.id);
+  const wish = await insertWish(c.var.store, await readInput(await body(c.req), c.var.space.members, c.var.store), c.var.user.id);
   c.executionCtx.waitUntil(announceWish(c.env, c.var.space, wish, c.var.user.id, appUrlOf(c)));
-  return c.json(await present(wish, c), 201);
+  return c.json(await signed(wish, c), 201);
 });
 
 wishes.put('/:id', async (c) => {
-  const i = readInput(await body(c.req), c.var.space.members);
-  const wish = await c.var.store.update<Wish>(
+  const i = await readInput(await body(c.req), c.var.space.members, c.var.store);
+  const wish = await c.var.store.update<WishRow>(
     'wishes',
     idParam(c.req.param('id')),
-    'owner_id = ?, title = ?, url = ?, price = ?, image_url = ?, notes = ?',
+    'owner_id = ?, title = ?, url = ?, price = ?, images = ?, notes = ?',
     i.owner_id,
     i.title,
     i.url,
     i.price,
-    i.image_url,
+    JSON.stringify(i.images),
     i.notes,
   );
   return oneOr404(c, wish, present);
@@ -59,5 +68,5 @@ wishes.put('/:id', async (c) => {
 
 
 /** Mark as received / not yet. */
-toggleRoute<Wish>(wishes, 'wishes', present);
-lifecycleRoutes<Wish>(wishes, 'wishes', present);
+toggleRoute<WishRow>(wishes, 'wishes', present);
+lifecycleRoutes<WishRow>(wishes, 'wishes', present);

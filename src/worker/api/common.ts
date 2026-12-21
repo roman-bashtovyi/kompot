@@ -10,16 +10,16 @@ export function notFound(c: Context<AppEnv>) {
 /** The Mini App's address, for "Відкрити" buttons in bot messages. */
 export const appUrlOf = (c: Context<AppEnv>) => new URL('/', c.req.url).toString();
 
-/** Adjusts a row on its way to the app (e.g. signs picture links). */
-export type Present<T> = (row: T, c: Context<AppEnv>) => T | Promise<T>;
+/** Turns a stored row into what the app gets (e.g. parses JSON, signs picture links). */
+export type Present<Row, Out = Row> = (row: Row, c: Context<AppEnv>) => Out | Promise<Out>;
 
 /** Sends a row, or 404 when the update found nothing in this space. */
-export async function oneOr404<T>(c: Context<AppEnv>, row: T | null, present?: Present<T>) {
+export async function oneOr404<T>(c: Context<AppEnv>, row: T | null, present?: Present<T, unknown>) {
   return row ? c.json(present ? await present(row, c) : row) : notFound(c);
 }
 
 /** Archive, trash and restore: the same for every collection. */
-export function lifecycleRoutes<T>(router: Hono<AppEnv>, table: Collection, present?: Present<T>) {
+export function lifecycleRoutes<T>(router: Hono<AppEnv>, table: Collection, present?: Present<T, unknown>) {
   // Move everything finished into the archive in one go.
   router.post('/archive-done', async (c) => {
     const archived = await c.var.store.updateWhere(table, 'archived_at = ?', [Date.now()], 'done_at IS NOT NULL AND archived_at IS NULL');
@@ -43,7 +43,7 @@ export function lifecycleRoutes<T>(router: Hono<AppEnv>, table: Collection, pres
 }
 
 /** Mark done / not done. */
-export function toggleRoute<T>(router: Hono<AppEnv>, table: Collection, present?: Present<T>) {
+export function toggleRoute<T>(router: Hono<AppEnv>, table: Collection, present?: Present<T, unknown>) {
   router.post('/:id/toggle', async (c) =>
     oneOr404(
       c,

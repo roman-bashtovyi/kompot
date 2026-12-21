@@ -70,18 +70,27 @@ function FallbackButton({ text, onClick, disabled, progress, destructive, primar
   );
 }
 
+/** Open layers that want the back button, innermost last: a press goes to the top one only. */
+const backHandlers: { current: () => void }[] = [];
+const onBackPressed = () => backHandlers.at(-1)?.current();
+
 export function BackButton({ onClick }: { onClick: () => void }) {
   const latest = useLatest(onClick);
   const native = supports('6.1');
 
   useEffect(() => {
     if (!native) return;
-    const handler = () => latest.current();
-    tg.BackButton.onClick(handler);
-    tg.BackButton.show();
+    backHandlers.push(latest);
+    if (backHandlers.length === 1) {
+      tg.BackButton.onClick(onBackPressed);
+      tg.BackButton.show();
+    }
     return () => {
-      tg.BackButton.offClick(handler);
-      tg.BackButton.hide();
+      backHandlers.splice(backHandlers.indexOf(latest), 1);
+      if (!backHandlers.length) {
+        tg.BackButton.offClick(onBackPressed);
+        tg.BackButton.hide();
+      }
     };
   }, [native]);
 

@@ -42,13 +42,25 @@ export function optionalUrl(value: unknown, field: string): string | null {
 }
 
 /**
- * A link to a picture, or one of our uploaded files. A signed link the app got
- * from us is stored as the plain path (/api/files/<uuid>); it is re-signed on the way out.
+ * A list of picture links: pages' pictures or our uploaded files. A signed link
+ * the app got from us is stored as the plain path (/api/files/<uuid>); it is
+ * re-signed on the way out. Repeats are dropped, the order is kept.
  */
-export function optionalImage(value: unknown, field: string): string | null {
-  const key = typeof value === 'string' ? fileKeyOf(value) : null;
-  if (key) return filePath(key);
-  return optionalUrl(value, field);
+export function imageList(value: unknown, field: string, max: number): string[] {
+  if (value == null) return [];
+  if (!Array.isArray(value)) bad(`${field} must be a list of links`);
+  const images = [
+    ...new Set(
+      value.map((item) => {
+        const key = typeof item === 'string' ? fileKeyOf(item) : null;
+        const link = key ? filePath(key) : optionalUrl(item, field);
+        if (!link) bad(`${field} must be a list of links`);
+        return link;
+      }),
+    ),
+  ];
+  if (images.length > max) bad(`${field} can have at most ${max} pictures`);
+  return images;
 }
 
 export function optionalDate(value: unknown, field: string): string | null {

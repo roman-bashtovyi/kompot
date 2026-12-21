@@ -99,10 +99,10 @@ export class FakeTelegram {
 
 export type Server = ReturnType<typeof startServer>;
 
-/** Applies migrations/*.sql in order to the local database. */
-export async function migrate(db: D1Database) {
+/** Applies migrations/*.sql in order to the local database; `which` picks some of them. */
+export async function migrate(db: D1Database, which: (file: string) => boolean = () => true) {
   const dir = join(process.cwd(), 'migrations');
-  for (const file of readdirSync(dir).filter((f) => f.endsWith('.sql')).sort()) {
+  for (const file of readdirSync(dir).filter((f) => f.endsWith('.sql') && which(f)).sort()) {
     const statements = readFileSync(join(dir, file), 'utf8')
       .split('\n')
       .filter((line) => !line.trim().startsWith('--'))
