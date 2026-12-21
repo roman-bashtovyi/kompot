@@ -37,8 +37,10 @@ export async function verifyFileLink(botToken: string, key: string, expires: str
   return crypto.subtle.verify('HMAC', await signingKey(botToken), bytes, encoder.encode(`${key}.${exp}`));
 }
 
-/** Replaces our stored picture path with a signed link before a row goes to the app. */
-export async function withSignedImage<T extends { image_url: string | null }>(botToken: string, row: T): Promise<T> {
-  const key = row.image_url && fileKeyOf(row.image_url);
-  return key ? { ...row, image_url: await signFileLink(botToken, key) } : row;
+/** Replaces our stored picture paths with signed links before they go to the app. */
+export function signImages(botToken: string, images: string[]): Promise<string[]> {
+  return Promise.all(images.map((link) => {
+    const key = fileKeyOf(link);
+    return key ? signFileLink(botToken, key) : link;
+  }));
 }

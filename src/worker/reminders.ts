@@ -145,12 +145,15 @@ function send(env: Env, chatId: number, text: string, appUrl: string | undefined
   }).catch((err) => console.warn('reminder failed', chatId, err));
 }
 
-/** Pictures no wish points to any more (replaced or deleted for good), older than a day. */
+/**
+ * Pictures no wish points to any more (removed from a wish, or its wish deleted
+ * for good), older than a day so a wish still being edited keeps its uploads.
+ */
 function removeUnusedFiles(db: D1Database) {
   return db
     .prepare(
       `DELETE FROM files WHERE created_at < ?
-       AND '/api/files/' || key NOT IN (SELECT image_url FROM wishes WHERE image_url IS NOT NULL)`,
+       AND '/api/files/' || key NOT IN (SELECT photo.value FROM wishes, json_each(wishes.images) AS photo)`,
     )
     .bind(Date.now() - 86_400_000)
     .run();

@@ -95,6 +95,16 @@ export class SpaceStore {
 
   // ---- Pictures -------------------------------------------------------------
 
+  /** Which of these picture keys belong to this space. */
+  async ownFileKeys(keys: string[]): Promise<Set<string>> {
+    if (!keys.length) return new Set();
+    const { results } = await this.db
+      .prepare(`SELECT key FROM files WHERE space_id = ? AND key IN (${keys.map(() => '?').join(',')})`)
+      .bind(this.spaceId, ...keys)
+      .all<{ key: string }>();
+    return new Set(results.map((r) => r.key));
+  }
+
   /** Stores a picture and returns its key. */
   async insertFile(bytes: ArrayBuffer, mime: string, by: number): Promise<string> {
     const key = crypto.randomUUID();

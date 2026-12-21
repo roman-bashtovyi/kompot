@@ -47,7 +47,8 @@ async function insert({ env, space, store, userId, appUrl }: AddContext, target:
     // A photo sent along (usually a screenshot) wins over the page's picture.
     const photo = photoFileId ? await savePhoto(env, store, photoFileId, userId) : null;
     const title = rest.title || preview.title || (url ? new URL(url).hostname.replace(/^www\./, '') : 'Бажання з фото');
-    const wish = await insertWish(store, { owner_id: userId, title, url, price: null, image_url: photo ?? preview.image_url, notes: rest.notes }, userId);
+    const image = photo ?? preview.image_url;
+    const wish = await insertWish(store, { owner_id: userId, title, url, price: null, images: image ? [image] : [], notes: rest.notes }, userId);
     await announceWish(env, space, wish, userId, appUrl);
     return `🎁 Додано у твій вішлист: <b>${escapeHtml(title)}</b>`;
   }

@@ -116,9 +116,12 @@ describe('pictures', () => {
     expect((await server.fetch(`http://localhost${tampered}`)).status).toBe(404);
 
     // Saved as a plain path, handed out signed again.
-    const wish = (await a.post('/wishes', { title: 'With a photo', image_url: url })).data;
-    expect((await first('SELECT image_url FROM wishes WHERE id = ?', wish.id)).image_url).toBe(url.split('?')[0]);
-    expect(wish.image_url).toMatch(/\?e=\d+&s=/);
+    const wish = (await a.post('/wishes', { title: 'With a photo', images: [url] })).data;
+    expect(JSON.parse((await first('SELECT images FROM wishes WHERE id = ?', wish.id)).images)).toEqual([url.split('?')[0]]);
+    expect(wish.images[0]).toMatch(/\?e=\d+&s=/);
+
+    // The other couple can't attach it to their wish to get a link of their own.
+    expect((await client(server, B1).post('/wishes', { title: 'Not ours', images: [url] })).status).toBe(400);
   });
 });
 

@@ -1,5 +1,5 @@
 import type { RepeatRule } from '../shared/dates';
-import type { Idea, IdeaCategory, ShoppingItem, Task, Wish } from '../shared/types';
+import type { Idea, IdeaCategory, ShoppingItem, Task, Wish, WishInput } from '../shared/types';
 import type { SpaceStore } from './data/store';
 
 // Inserts shared by the API and the bot.
@@ -20,12 +20,17 @@ export function insertTask(
   return store.insert<Task>('tasks', { title, notes, assignee_id, due_date, repeat_rule, remind_time, created_by: by, created_at: Date.now() });
 }
 
-export function insertWish(
-  store: SpaceStore,
-  w: { owner_id: number | null; title: string; url: string | null; price: string | null; image_url: string | null; notes: string },
-  by: number,
-) {
-  return store.insert<Wish>('wishes', { ...w, created_by: by, created_at: Date.now() });
+/** A wishes row as stored: the photo list is JSON text. */
+export type WishRow = Omit<Wish, 'images'> & { images: string };
+
+/** A stored wish as the code uses it. Leaves out image_url, the column replaced by images. */
+export function wishFromRow({ images, image_url: _, ...row }: WishRow & { image_url?: unknown }): Wish {
+  return { ...row, images: JSON.parse(images) as string[] };
+}
+
+export async function insertWish(store: SpaceStore, w: WishInput, by: number): Promise<Wish> {
+  const row = await store.insert<WishRow>('wishes', { ...w, images: JSON.stringify(w.images), created_by: by, created_at: Date.now() });
+  return wishFromRow(row);
 }
 
 export function insertIdea(store: SpaceStore, i: { title: string; notes: string; category: IdeaCategory }, by: number) {
