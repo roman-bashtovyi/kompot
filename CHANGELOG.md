@@ -6,6 +6,8 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-21
+
 ### Added
 
 - Up to 10 photos per wish, added several at a time; the first one is the cover,
@@ -63,6 +65,7 @@ First public release.
 - Unit and integration tests on a local Worker and D1; CI, CodeQL and a
   release workflow that deploys to Cloudflare.
 
-[Unreleased]: https://github.com/roman-bashtovyi/kompot/compare/v1.0.1...HEAD
+[Unreleased]: https://github.com/roman-bashtovyi/kompot/compare/v1.1.0...HEAD
+[1.1.0]: https://github.com/roman-bashtovyi/kompot/compare/v1.0.1...v1.1.0
 [1.0.1]: https://github.com/roman-bashtovyi/kompot/compare/v1.0.0...v1.0.1
 [1.0.0]: https://github.com/roman-bashtovyi/kompot/releases/tag/v1.0.0
