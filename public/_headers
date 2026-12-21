@@ -1,0 +1,7 @@
+# Security headers for the Mini App's static files (Cloudflare Workers Static Assets).
+# Telegram Web opens Mini Apps in an iframe on web.telegram.org; mobile and desktop use a webview.
+/*
+  Content-Security-Policy: default-src 'self'; script-src 'self' https://telegram.org; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' https: data: blob:; connect-src 'self' wss:; frame-ancestors https://web.telegram.org; base-uri 'none'; form-action 'none'; object-src 'none'
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: no-referrer
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()

@@ -1,0 +1,91 @@
+import { HTTPException } from 'hono/http-exception';
+import { formatTime, parseTime } from '../shared/settings';
+import { filePath, fileKeyOf } from './files';
+
+// Small, explicit validators for request bodies. Each throws a 400 on bad input.
+
+function bad(message: string): never {
+  throw new HTTPException(400, { message });
+}
+
+export async function body(req: { json(): Promise<unknown> }): Promise<Record<string, unknown>> {
+  const data = await req.json().catch(() => null);
+  if (!data || typeof data !== 'object' || Array.isArray(data)) bad('JSON object expected');
+  return data as Record<string, unknown>;
+}
+
+export function requiredText(value: unknown, field: string, max: number): string {
+  const text = typeof value === 'string' ? value.trim() : '';
+  if (!text) bad(`${field} is required`);
+  if (text.length > max) bad(`${field} is too long`);
+  return text;
+}
+
+export function optionalText(value: unknown, field: string, max: number): string | null {
+  if (value == null || value === '') return null;
+  if (typeof value !== 'string') bad(`${field} must be a string`);
+  const text = value.trim();
+  if (text.length > max) bad(`${field} is too long`);
+  return text || null;
+}
+
+export function optionalUrl(value: unknown, field: string): string | null {
+  const text = optionalText(value, field, 2000);
+  if (!text) return null;
+  try {
+    const url = new URL(text);
+    if (url.protocol === 'https:' || url.protocol === 'http:') return url.toString();
+  } catch {
+    // Fall through.
+  }
+  bad(`${field} must be a link`);
+}
+
+/**
+ * A link to a picture, or one of our uploaded files. A signed link the app got
+ * from us is stored as the plain path (/api/files/<uuid>); it is re-signed on the way out.
+ */
+export function optionalImage(value: unknown, field: string): string | null {
+  const key = typeof value === 'string' ? fileKeyOf(value) : null;
+  if (key) return filePath(key);
+  return optionalUrl(value, field);
+}
+
+export function optionalDate(value: unknown, field: string): string | null {
+  const text = optionalText(value, field, 10);
+  if (text && !/^\d{4}-\d{2}-\d{2}$/.test(text)) bad(`${field} must be YYYY-MM-DD`);
+  return text;
+}
+
+/** "HH:MM" on the reminder grid, or null. */
+export function optionalTime(value: unknown, field: string): string | null {
+  const text = optionalText(value, field, 5);
+  if (!text) return null;
+  const minutes = parseTime(text);
+  if (minutes === null) bad(`${field} must be HH:MM`);
+  return formatTime(minutes);
+}
+
+export function requiredDate(value: unknown, field: string): string {
+  const date = optionalDate(value, field);
+  if (!date) bad(`${field} is required`);
+  return date;
+}
+
+/** Someone in the caller's space, or null for "both of us". */
+export function personOrShared(value: unknown, field: string, members: number[]): number | null {
+  if (value == null) return null;
+  if (typeof value === 'number' && members.includes(value)) return value;
+  bad(`${field} must be one of us or null`);
+}
+
+export function oneOf<T extends string>(value: unknown, field: string, options: readonly T[]): T {
+  if (typeof value === 'string' && (options as readonly string[]).includes(value)) return value as T;
+  bad(`${field} must be one of: ${options.join(', ')}`);
+}
+
+export function idParam(value: string | undefined): number {
+  const id = Number(value);
+  if (!Number.isSafeInteger(id) || id <= 0) bad('Bad id');
+  return id;
+}

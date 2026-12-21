@@ -1,0 +1,38 @@
+{
+  "name": "kompot",
+  "description": "Telegram Mini App for couples: shared tasks, shopping list, wishlists and ideas on Cloudflare Workers",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "deploy": "vite build && wrangler deploy",
+    "typecheck": "tsc -p tsconfig.app.json && tsc -p tsconfig.worker.json",
+    "test": "vite build && vitest run",
+    "types": "wrangler types",
+    "db:migrate:local": "wrangler d1 migrations apply DB --local",
+    "db:migrate:remote": "wrangler d1 migrations apply DB --remote",
+    "db:seed:local": "wrangler d1 execute DB --local --file scripts/dev-seed.sql",
+    "bot:setup": "node scripts/setup-bot.mjs",
+    "dev:api": "vite build && wrangler dev",
+    "test:unit": "vitest run --exclude test/integration/**"
+  },
+  "dependencies": {
+    "hono": "^5.0.3",
+    "lucide-preact": "^1.94.0",
+    "preact": "^11.3.0"
+  },
+  "devDependencies": {
+    "@preact/preset-vite": "^2.10.6",
+    "@types/telegram-web-app": "^10.1.0",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.4",
+    "vitest": "^5.1.2",
+    "wrangler": "^4.176.0"
+  },
+  "engines": {
+    "node": ">=22.19"
+  },
+  "version": "1.0.0"
+}
