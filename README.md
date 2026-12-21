@@ -7,9 +7,10 @@ A Telegram Mini App for couples: shared tasks, a shopping list, wishlists and id
 The interface is in Ukrainian.
 
 <p>
-  <img src="docs/tasks.png" width="260" alt="Tasks grouped by due date">
-  <img src="docs/shopping.png" width="260" alt="Shared shopping list">
-  <img src="docs/ideas-dark.png" width="260" alt="Ideas in dark theme">
+  <img src="docs/tasks.png" width="200" alt="Tasks grouped by due date">
+  <img src="docs/shopping.png" width="200" alt="Shared shopping list">
+  <img src="docs/ideas.png" width="200" alt="Ideas">
+  <img src="docs/settings.png" width="200" alt="Settings: reminder time and notifications">
 </p>
 
 ## Features
