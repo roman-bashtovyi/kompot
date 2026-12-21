@@ -39,7 +39,7 @@ export async function handleUpdate(env: Env, update: Update, appUrl: string): Pr
 
 async function handleButton(env: Env, query: CallbackQuery, appUrl: string) {
   // Telegram shows a spinner on the button until it's answered. Only cosmetic, so a failure is ignored.
-  const answer = () => botApi(env.BOT_TOKEN, 'answerCallbackQuery', { callback_query_id: query.id }).catch(() => {});
+  const answer = () => botApi(env, 'answerCallbackQuery', { callback_query_id: query.id }).catch(() => {});
   const chatId = query.message?.chat.id;
   if (!chatId || (await overLimit(env.BOT_LIMITER, query.from.id))) return void (await answer());
 

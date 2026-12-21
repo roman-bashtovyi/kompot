@@ -7,7 +7,7 @@ import { linkPreview } from '../preview';
 import { room } from '../room';
 import { timezoneOf } from '../env';
 import type { Space } from '../spaces';
-import { botApi, escapeHtml } from '../telegram';
+import { botApi, escapeHtml, fetchFile } from '../telegram';
 import type { Target } from './parse';
 
 // Turning a bot message into a task, idea, wish or shopping items.
@@ -70,8 +70,8 @@ function titleAndNotes(text: string) {
 /** Downloads a Telegram photo and keeps it as one of the space's pictures. */
 async function savePhoto(env: Env, store: SpaceStore, fileId: string, userId: number): Promise<string | null> {
   try {
-    const { file_path } = await botApi<{ file_path: string }>(env.BOT_TOKEN, 'getFile', { file_id: fileId });
-    const res = await fetch(`https://api.telegram.org/file/bot${env.BOT_TOKEN}/${file_path}`);
+    const { file_path } = await botApi<{ file_path: string }>(env, 'getFile', { file_id: fileId });
+    const res = await fetchFile(env, file_path);
     const bytes = res.ok ? await res.arrayBuffer() : null;
     if (!bytes || bytes.byteLength > MAX_FILE_BYTES) return null;
     return filePath(await store.insertFile(bytes, 'image/jpeg', userId));

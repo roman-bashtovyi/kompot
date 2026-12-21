@@ -18,7 +18,7 @@ import { idParam } from './input';
 import { handleUpdate, type Update } from './bot';
 import { sendReminders } from './reminders';
 import { room } from './room';
-import { botApi, startLink } from './telegram';
+import { botApi, fetchFile, startLink } from './telegram';
 
 export { Room } from './room';
 
@@ -156,7 +156,7 @@ api.get('/me', async (c) => {
     : null;
   // While the second person hasn't joined, the app offers to send them the link.
   const code = partner ? null : await inviteCodeOf(c.env.DB, c.var.space);
-  const invite_link = code ? await startLink(c.env.BOT_TOKEN, `j_${code}`).catch(() => null) : null;
+  const invite_link = code ? await startLink(c.env, `j_${code}`).catch(() => null) : null;
   return c.json({ me, partner, invite_link } satisfies Me);
 });
 
@@ -168,7 +168,7 @@ api.get('/avatar/:id', async (c) => {
   const id = idParam(c.req.param('id'));
   if (!c.var.space.members.includes(id)) return c.json({ error: 'Not found' }, 404);
   try {
-    const { photos } = await botApi<{ photos: { file_id: string; width: number }[][] }>(c.env.BOT_TOKEN, 'getUserProfilePhotos', {
+    const { photos } = await botApi<{ photos: { file_id: string; width: number }[][] }>(c.env, 'getUserProfilePhotos', {
       user_id: id,
       limit: 1,
     });
@@ -176,8 +176,8 @@ api.get('/avatar/:id', async (c) => {
     if (!sizes?.length) return c.json({ error: 'No photo' }, 404);
     // The smallest size that is still sharp at 2x for a 40px avatar.
     const size = sizes.find((s) => s.width >= 160) ?? sizes[sizes.length - 1]!;
-    const { file_path } = await botApi<{ file_path: string }>(c.env.BOT_TOKEN, 'getFile', { file_id: size.file_id });
-    const image = await fetch(`https://api.telegram.org/file/bot${c.env.BOT_TOKEN}/${file_path}`);
+    const { file_path } = await botApi<{ file_path: string }>(c.env, 'getFile', { file_id: size.file_id });
+    const image = await fetchFile(c.env, file_path);
     if (!image.ok) return c.json({ error: 'No photo' }, 404);
     return new Response(image.body, {
       headers: { 'content-type': image.headers.get('content-type') ?? 'image/jpeg', 'cache-control': 'private, max-age=21600' },

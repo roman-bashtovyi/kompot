@@ -75,7 +75,7 @@ async function newCode(chat: Chat, space: Space | null) {
   if (!adminIds(chat.env).includes(chat.from.id)) {
     return void (await chat.send(space ? 'Ця команда лише для власника бота.' : notInSpace(chat.from.id)));
   }
-  const url = await startLink(chat.env.BOT_TOKEN, `c_${await issueSpaceCode(chat.env.DB, chat.from.id)}`);
+  const url = await startLink(chat.env, `c_${await issueSpaceCode(chat.env.DB, chat.from.id)}`);
   await chat.send(`Посилання на новий простір, спрацює один раз. Перешли його парі, яка хоче користуватися Компотом:\n${url}`);
 }
 
@@ -83,7 +83,7 @@ async function newCode(chat: Chat, space: Space | null) {
 async function sendInvite(chat: Chat, space: Space, intro: string) {
   const code = await inviteCodeOf(chat.env.DB, space);
   if (!code) return void (await chat.send('Ви вже вдвох у просторі.', [[chat.openButton('Відкрити Компот')]]));
-  const url = await startLink(chat.env.BOT_TOKEN, `j_${code}`);
+  const url = await startLink(chat.env, `j_${code}`);
   const share = `https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent(INVITE_TEXT)}`;
   await chat.send(`${intro}\n\nПерешли це посилання своїй людині, щоб ви були тут удвох. Воно спрацює для однієї людини:\n${url}`, [
     [{ text: 'Надіслати запрошення', url: share }],

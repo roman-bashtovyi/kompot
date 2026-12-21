@@ -32,7 +32,7 @@ export const isDue = (at: number, nowMinutes: number) => nowMinutes >= at && now
 /** The app's address, read once per Worker instance from the bot's menu button (set by `npm run bot:setup`). */
 let appUrlCache: string | undefined;
 async function appUrlOf(env: Env): Promise<string | undefined> {
-  appUrlCache ??= (await botApi<{ web_app?: { url: string } }>(env.BOT_TOKEN, 'getChatMenuButton', {}).catch(() => null))?.web_app?.url;
+  appUrlCache ??= (await botApi<{ web_app?: { url: string } }>(env, 'getChatMenuButton', {}).catch(() => null))?.web_app?.url;
   return appUrlCache;
 }
 
@@ -137,7 +137,7 @@ async function sendTaskReminders({ env, now, zone, appUrl }: RunContext) {
 // ---- Helpers ----------------------------------------------------------------
 
 function send(env: Env, chatId: number, text: string, appUrl: string | undefined) {
-  return botApi(env.BOT_TOKEN, 'sendMessage', {
+  return botApi(env, 'sendMessage', {
     chat_id: chatId,
     text,
     parse_mode: 'HTML',
