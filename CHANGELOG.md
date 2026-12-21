@@ -13,6 +13,13 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   as a command: known ones work even with punctuation, unknown ones get a hint,
   and none is ever added to tasks, wishlists, ideas or shopping.
 
+### Security
+
+- Build tooling: `css-what` updated to 8.1.0 (three moderate advisories) by
+  pinning the HTML parser used by `@preact/preset-vite`'s prerender plugin.
+  Only the build used it, and the app doesn't prerender, so production was
+  never affected.
+
 ## [1.0.0] - 2026-12-21
 
 First public release.
