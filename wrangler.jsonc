@@ -24,7 +24,11 @@
   // for several): only admins can start a space without a code and hand out codes.
   "vars": {
     // Decides what "today" is and when reminders go out (daylight saving included).
-    "TIMEZONE": "Europe/Kyiv"
+    "TIMEZONE": "Europe/Kyiv",
+    // Shopping additions go to the partner as one message after this many quiet
+    // seconds, and never later than the second number after the first item.
+    "SHOPPING_QUIET_SECONDS": "180",
+    "SHOPPING_MAX_WAIT_SECONDS": "600"
   },
   // Live updates: one Durable Object per space holds that couple's WebSockets.
   // SQLite-backed classes are available on the free plan.

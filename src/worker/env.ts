@@ -16,3 +16,10 @@ export interface AppEnv {
     store: SpaceStore;
   };
 }
+
+declare global {
+  interface Env {
+    /** Only for tests: the address of a local fake of Telegram's Bot API. */
+    TELEGRAM_API_URL?: string;
+  }
+}

@@ -6,10 +6,6 @@ import { spaceOf } from './spaces';
 /** What changed: a list, or the space itself (someone joined or left). */
 export type Section = Collection | 'space';
 
-/** Shopping additions are sent as one message after this much quiet... */
-const SHOPPING_QUIET_MS = 3 * 60_000;
-/** ...but never later than this after the first one. */
-const SHOPPING_MAX_WAIT_MS = 10 * 60_000;
 
 interface ShoppingQueue {
   spaceId: number;
@@ -67,8 +63,9 @@ export class Room extends DurableObject<Env> {
     queue.appUrl = appUrl;
     await this.ctx.storage.put(key, queue);
 
-    const quietUntil = Date.now() + SHOPPING_QUIET_MS;
-    const deadline = queue.firstAt + SHOPPING_MAX_WAIT_MS;
+    // One message after a few quiet minutes, but never later than the deadline (wrangler.jsonc).
+    const quietUntil = Date.now() + Number(this.env.SHOPPING_QUIET_SECONDS || 180) * 1000;
+    const deadline = queue.firstAt + Number(this.env.SHOPPING_MAX_WAIT_SECONDS || 600) * 1000;
     await this.ctx.storage.setAlarm(Math.min(quietUntil, deadline));
   }
 

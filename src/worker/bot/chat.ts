@@ -53,7 +53,7 @@ export interface Chat {
 export function chatFor(env: Env, appUrl: string, chatId: number, from: From): Chat {
   const markup = (buttons?: Button[][]) => (buttons?.length ? { reply_markup: { inline_keyboard: buttons } } : {});
   const sendTo = (to: number, html: string, buttons?: Button[][], extra: Record<string, unknown> = {}) =>
-    botApi<{ message_id: number }>(env.BOT_TOKEN, 'sendMessage', {
+    botApi<{ message_id: number }>(env, 'sendMessage', {
       chat_id: to,
       text: html,
       parse_mode: 'HTML',
@@ -69,7 +69,7 @@ export function chatFor(env: Env, appUrl: string, chatId: number, from: From): C
     send: (html, buttons, extra) => sendTo(chatId, html, buttons, extra),
     sendTo: (to, html, buttons) => sendTo(to, html, buttons),
     edit: (messageId, html, buttons) =>
-      botApi(env.BOT_TOKEN, 'editMessageText', {
+      botApi(env, 'editMessageText', {
         chat_id: chatId,
         message_id: messageId,
         text: html,
