@@ -6,6 +6,13 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Fixed
+
+- A bot command with a typo, such as `/newcode.`, could end up in a list
+  (and notify the partner). Every message that starts with `/` is now treated
+  as a command: known ones work even with punctuation, unknown ones get a hint,
+  and none is ever added to tasks, wishlists, ideas or shopping.
+
 ## [1.0.0] - 2026-12-21
 
 First public release.
