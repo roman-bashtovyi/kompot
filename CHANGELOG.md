@@ -6,6 +6,8 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [1.0.1] - 2026-12-21
+
 ### Fixed
 
 - A bot command with a typo, such as `/newcode.`, could end up in a list
@@ -43,5 +45,6 @@ First public release.
 - Unit and integration tests on a local Worker and D1; CI, CodeQL and a
   release workflow that deploys to Cloudflare.
 
-[Unreleased]: https://github.com/roman-bashtovyi/kompot/compare/v1.0.0...HEAD
+[Unreleased]: https://github.com/roman-bashtovyi/kompot/compare/v1.0.1...HEAD
+[1.0.1]: https://github.com/roman-bashtovyi/kompot/compare/v1.0.0...v1.0.1
 [1.0.0]: https://github.com/roman-bashtovyi/kompot/releases/tag/v1.0.0
