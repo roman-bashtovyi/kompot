@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
-import type { UserId, Wish, WishInput } from '../../shared/types';
+import { MAX_WISH_IMAGES, type UserId, type Wish, type WishInput } from '../../shared/types';
 import { api } from '../api';
 import { domain } from '../format';
 import { compressImage } from '../image';
 import { reportError, usePeople, useCollection } from '../store';
-import { haptic, openLink } from '../tg';
+import { haptic, openLink, showAlert } from '../tg';
 import { MainButton } from '../ui/buttons';
-import { Archive, ExternalLink, Gift, ImagePlus, Link2, PackageCheck, RotateCcw, StickyNote, Tag, Trash2 } from '../ui/icons';
+import { Archive, ExternalLink, Gift, ImagePlus, Images, Link2, PackageCheck, Plus, RotateCcw, StickyNote, Tag, Trash2, X } from '../ui/icons';
 import {
   ActionButton,
   Actions,
@@ -22,6 +22,7 @@ import {
   QuickAdd,
   SectionLabel,
 } from '../ui/kit';
+import { PhotoViewer } from '../ui/viewer';
 
 export type WishStore = ReturnType<typeof useCollection<Wish, WishInput>>;
 type Owner = 'me' | 'partner' | 'shared';
@@ -61,7 +62,7 @@ export function WishesView({ store }: { store: WishStore }) {
           // A link opens the form, which pulls the name and photo from the page.
           if (looksLikeUrl(text)) return setEditing({ url: text });
           await store
-            .save(null, { owner_id: ownerId, title: text, url: null, price: null, image_url: null, notes: '' })
+            .save(null, { owner_id: ownerId, title: text, url: null, price: null, images: [], notes: '' })
             .catch(reportError);
         }}
       />
@@ -105,11 +106,17 @@ export function WishesView({ store }: { store: WishStore }) {
 
 function WishCard({ wish: w, onOpen }: { wish: Wish; onOpen: () => void }) {
   const [broken, setBroken] = useState(false);
+  const cover = w.images[0];
   return (
     <div class={w.done_at ? 'wish-card done' : 'wish-card'}>
       <button class="wish-open" onClick={onOpen}>
         <div class="wish-photo">
-          {w.image_url && !broken ? <img src={w.image_url} alt="" loading="lazy" onError={() => setBroken(true)} /> : <Gift size={34} strokeWidth={1.5} />}
+          {cover && !broken ? <img src={cover} alt="" loading="lazy" onError={() => setBroken(true)} /> : <Gift size={34} strokeWidth={1.5} />}
+          {w.images.length > 1 && (
+            <span class="photo-count" aria-label={`${w.images.length} фото`}>
+              <Images size={13} /> {w.images.length}
+            </span>
+          )}
         </div>
         <span class="wish-title">{w.title}</span>
         <span class="wish-meta">{w.price ?? (w.url ? domain(w.url) : ' ')}</span>
@@ -132,34 +139,35 @@ function WishForm(props: {
     url: w?.url ?? props.initialUrl,
     title: w?.title ?? '',
     price: w?.price ?? '',
-    image: w?.image_url ?? '',
+    images: w?.images ?? [],
     notes: w?.notes ?? '',
   };
   const [owner, setOwner] = useState<UserId | null>(initial.owner);
   const [url, setUrl] = useState(initial.url);
   const [title, setTitle] = useState(initial.title);
   const [price, setPrice] = useState(initial.price);
-  const [image, setImage] = useState(initial.image);
+  const [images, setImages] = useState<string[]>(initial.images);
+  const [viewing, setViewing] = useState<number | null>(null);
   const [notes, setNotes] = useState(initial.notes);
   const [busy, setBusy] = useState(false);
   const [looking, setLooking] = useState(false);
-  const [uploading, setUploading] = useState(false);
+  const [uploading, setUploading] = useState<{ done: number; of: number } | null>(null);
   const lastLookup = useRef('');
 
   const dirty =
-    owner !== initial.owner || url !== initial.url || title !== initial.title || price !== initial.price || image !== initial.image || notes !== initial.notes;
+    owner !== initial.owner || url !== initial.url || title !== initial.title || price !== initial.price || images.join() !== initial.images.join() || notes !== initial.notes;
 
   // When a link appears, fill in the name and photo from the page (if they're still empty).
   useEffect(() => {
     const link = url.trim();
-    if (!looksLikeUrl(link) || link === lastLookup.current || (title && image)) return;
+    if (!looksLikeUrl(link) || link === lastLookup.current || (title && images.length)) return;
     const timer = setTimeout(async () => {
       lastLookup.current = link;
       setLooking(true);
       try {
         const preview = await api.wishes.preview(link);
         if (preview.title) setTitle((current) => current || preview.title!);
-        if (preview.image_url) setImage((current) => current || preview.image_url!);
+        if (preview.image_url) setImages((current) => (current.length ? current : [preview.image_url!]));
       } catch {
         // A preview is a nice extra; typing the name by hand is fine.
       } finally {
@@ -177,7 +185,7 @@ function WishForm(props: {
         title,
         url: url.trim() || null,
         price: price.trim() || null,
-        image_url: image.trim() || null,
+        images,
         notes,
       });
       haptic.success();
@@ -188,49 +196,76 @@ function WishForm(props: {
     }
   }
 
-  // A screenshot from the gallery, shrunk on the phone before upload.
-  async function upload(file: File | undefined) {
-    if (!file) return;
-    setUploading(true);
+  // Photos or screenshots from the gallery, shrunk on the phone and uploaded one by one.
+  async function upload(list: FileList | null) {
+    const room = MAX_WISH_IMAGES - images.length;
+    const files = [...(list ?? [])].slice(0, room);
+    if (!files.length) return;
+    if ((list?.length ?? 0) > room) void showAlert(`До одного бажання можна додати ${MAX_WISH_IMAGES} фото. Додаю перші ${room}.`);
+    setUploading({ done: 0, of: files.length });
     try {
-      setImage(await api.uploadImage(await compressImage(file)));
+      for (const [i, file] of files.entries()) {
+        const url = await api.uploadImage(await compressImage(file));
+        setImages((current) => [...current, url].slice(0, MAX_WISH_IMAGES));
+        setUploading({ done: i + 1, of: files.length });
+      }
       haptic.success();
     } catch (err) {
       reportError(err);
     } finally {
-      setUploading(false);
+      setUploading(null);
     }
   }
+
+  const uploadingText = uploading && (uploading.of > 1 ? `Завантажую ${uploading.done + 1} з ${uploading.of}…` : 'Завантажую…');
+  const picker = <input type="file" accept="image/*" multiple hidden onChange={(e) => (upload(e.currentTarget.files), (e.currentTarget.value = ''))} />;
 
   return (
     <Page
       title={w ? 'Бажання' : 'Нове бажання'}
       dirty={dirty}
       onClose={props.onClose}
-      bottom={<MainButton text={w ? 'Зберегти' : 'Додати'} disabled={!title.trim() || uploading || (!!w && !dirty)} progress={busy} onClick={save} />}
+      bottom={<MainButton text={w ? 'Зберегти' : 'Додати'} disabled={!title.trim() || !!uploading || (!!w && !dirty)} progress={busy} onClick={save} />}
     >
-      <label class={image ? 'wish-hero' : 'wish-hero empty'}>
-        {image ? (
-          <img key={image} src={image} alt="" />
-        ) : (
+      {images.length ? (
+        <>
+          <div class="wish-gallery">
+            {images.map((src, i) => (
+              <button key={src} class="wish-slide" onClick={() => setViewing(i)} aria-label={`Відкрити фото ${i + 1}`}>
+                <img src={src} alt="" />
+              </button>
+            ))}
+          </div>
+          <div class="photo-strip">
+            {images.map((src, i) => (
+              <div key={src} class="photo-thumb">
+                <button class="photo-thumb-open" onClick={() => setViewing(i)} aria-label={`Відкрити фото ${i + 1}`}>
+                  <img src={src} alt="" />
+                </button>
+                <button class="photo-remove" aria-label="Прибрати фото" onClick={() => setImages((current) => current.filter((x) => x !== src))}>
+                  <X size={14} />
+                </button>
+              </div>
+            ))}
+            {images.length < MAX_WISH_IMAGES && (
+              <label class={uploading ? 'photo-add busy' : 'photo-add'} aria-label="Додати фото">
+                <Plus size={22} />
+                {picker}
+              </label>
+            )}
+          </div>
+          {uploadingText && <p class="photo-status">{uploadingText}</p>}
+        </>
+      ) : (
+        <label class="wish-hero">
           <span class="wish-hero-empty">
             <ImagePlus size={40} strokeWidth={1.4} />
-            <span>{uploading ? 'Завантажую…' : looking ? 'Шукаю фото на сторінці…' : 'Додати фото або скрін'}</span>
+            <span>{uploadingText || (looking ? 'Шукаю фото на сторінці…' : `Додати фото або скріни, до ${MAX_WISH_IMAGES}`)}</span>
           </span>
-        )}
-        <input type="file" accept="image/*" hidden onChange={(e) => upload(e.currentTarget.files?.[0])} />
-      </label>
-      {image && (
-        <div class="photo-actions">
-          <label class="link-button">
-            {uploading ? 'Завантажую…' : 'Змінити фото'}
-            <input type="file" accept="image/*" hidden onChange={(e) => upload(e.currentTarget.files?.[0])} />
-          </label>
-          <button class="link-button muted" onClick={() => setImage('')}>
-            Прибрати
-          </button>
-        </div>
+          {picker}
+        </label>
       )}
+      {viewing !== null && <PhotoViewer images={images} start={viewing} onClose={() => setViewing(null)} />}
 
       <div class="card editor">
         <AutoTextarea class="title-input" value={title} onInput={setTitle} placeholder={looking ? 'Шукаю назву на сторінці…' : 'Що хочеться?'} maxLength={200} />

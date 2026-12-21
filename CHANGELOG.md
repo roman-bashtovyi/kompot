@@ -6,6 +6,24 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- Up to 10 photos per wish, added several at a time; the first one is the cover,
+  and a card shows how many there are.
+- A full-screen photo viewer: swipe between photos, nothing is cropped, and a
+  long screenshot fills the width and scrolls down.
+
+### Changed
+
+- Photos are shrunk by their shorter side, so a long screenshot keeps its width
+  and stays readable instead of turning into a thin strip.
+- Existing wishes keep their photo as the first one (migration 0012).
+
+### Security
+
+- A wish can only use pictures uploaded in its own space, so it can't be used
+  to get a link to another couple's photo.
+
 ## [1.0.1] - 2026-12-21
 
 ### Fixed

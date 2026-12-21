@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { targetSize } from '../src/shared/pictures';
 import { fileKeyOf, signFileLink, verifyFileLink } from '../src/worker/files';
 
 const TOKEN = '123456:TEST-token';
@@ -24,5 +25,22 @@ describe('signed picture links', () => {
     expect(fileKeyOf(`/api/files/${KEY}?e=1&s=2`)).toBe(KEY);
     expect(fileKeyOf(`https://evil.example/api/files/${KEY}`)).toBeNull();
     expect(fileKeyOf('/api/files/../secrets')).toBeNull();
+  });
+});
+
+describe('shrinking a picture before upload', () => {
+  it('keeps a long screenshot readable instead of squeezing it', () => {
+    // A scrolled iPhone screenshot keeps most of its width.
+    const long = targetSize(1179, 12000);
+    expect(long.width).toBeGreaterThan(700);
+    expect(long.width * long.height).toBeLessThanOrEqual(6_000_000);
+    expect(long.height).toBeLessThanOrEqual(8192);
+    // An ordinary screenshot isn't touched.
+    expect(targetSize(1179, 2556)).toEqual({ width: 1179, height: 2556 });
+  });
+
+  it('shrinks a camera photo by its shorter side', () => {
+    expect(targetSize(4032, 3024)).toEqual({ width: 1706, height: 1280 });
+    expect(targetSize(400, 300)).toEqual({ width: 400, height: 300 });
   });
 });

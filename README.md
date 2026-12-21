@@ -18,7 +18,7 @@ The interface is in Ukrainian.
 - **Tasks** for me, for my partner or for both, with an optional due date, daily, weekly or monthly repeats and a reminder at an exact time.
 - **Morning digest** of what is due, at the time each person picks.
 - **Shopping list** you can fill several items at a time ("milk, bread, cheese").
-- **Wishlists**: mine, my partner's and a shared one. Paste a link to pull the title and picture from the page, or upload a screenshot.
+- **Wishlists**: mine, my partner's and a shared one. Paste a link to pull the title and picture from the page, or add up to 10 photos and screenshots; tap one to swipe through them full screen.
 - **Ideas** for trips, things to do and food to try.
 - **Bot as an inbox**: forward or send any message to the bot. A leading keyword (`задача`, `купити`, `бажання`, `ідея`) files it; otherwise the bot asks with buttons.
 - **Live updates** over WebSockets: what your partner adds shows up without a reload.

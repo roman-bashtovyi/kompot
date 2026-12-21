@@ -656,11 +656,30 @@ main {
   color: var(--hint);
   background: var(--tint);
 }
+.wish-photo {
+  position: relative;
+}
 .wish-photo img {
   width: 100%;
   height: 100%;
   object-fit: cover;
   background: #fff;
+}
+
+/* "3 photos" badge on a card's cover. */
+.photo-count {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #fff;
+  background: rgb(0 0 0 / 0.55);
 }
 
 .wish-title {
@@ -683,22 +702,16 @@ main {
   text-overflow: ellipsis;
 }
 
-
+/* A wish without photos: the whole area is the "add" button. */
 .wish-hero {
   display: grid;
   place-items: center;
   height: 220px;
   margin-bottom: 12px;
-  overflow: hidden;
   border-radius: var(--radius);
   color: var(--hint);
-  background: #fff;
-}
-.wish-hero {
-  cursor: pointer;
-}
-.wish-hero.empty {
   background: var(--tint);
+  cursor: pointer;
 }
 .wish-hero-empty {
   display: flex;
@@ -709,25 +722,170 @@ main {
   color: var(--subtle);
 }
 
-.photo-actions {
+/* Photos of a wish in the form: swipe through them, tap one to open it. */
+.wish-gallery {
   display: flex;
-  justify-content: center;
-  gap: 24px;
-  margin: -2px 0 14px;
-  font-size: 15px;
+  height: 240px;
+  margin-bottom: 10px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  border-radius: var(--radius);
+  background: var(--card);
+  scrollbar-width: none;
 }
-
-.link-button {
-  color: var(--link);
-  cursor: pointer;
+.wish-gallery::-webkit-scrollbar {
+  display: none;
 }
-.link-button.muted {
-  color: var(--hint);
+.wish-slide {
+  flex: 0 0 100%;
+  height: 100%;
+  scroll-snap-align: center;
 }
-.wish-hero img {
+.wish-slide img {
   width: 100%;
   height: 100%;
   object-fit: contain;
+}
+
+.photo-strip {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 14px;
+  padding: 2px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.photo-thumb,
+.photo-add {
+  position: relative;
+  flex: 0 0 64px;
+  height: 64px;
+  border-radius: 12px;
+}
+.photo-thumb-open {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  border-radius: 12px;
+  background: #fff;
+}
+.photo-thumb-open img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.photo-remove {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  color: #fff;
+  background: rgb(0 0 0 / 0.65);
+}
+.photo-add {
+  display: grid;
+  place-items: center;
+  color: var(--link);
+  background: var(--tint);
+  cursor: pointer;
+}
+.photo-add.busy {
+  opacity: 0.5;
+  pointer-events: none;
+}
+.photo-status {
+  margin: -6px 0 12px;
+  text-align: center;
+  font-size: 14px;
+  color: var(--subtle);
+}
+
+/* ---- Photo viewer ------------------------------------------------------------ */
+
+.viewer {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  background: #000;
+  animation: fade-in 0.18s ease-out;
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+/* The close button is enough outside Telegram, where there is no native back button. */
+.viewer .fallback-back {
+  display: none;
+}
+.viewer-bar {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: calc(var(--top-inset) + 8px) 12px 8px 18px;
+  color: #fff;
+  background: linear-gradient(rgb(0 0 0 / 0.55), transparent);
+  pointer-events: none;
+}
+.viewer-count {
+  font-size: 15px;
+  font-weight: 600;
+}
+.viewer-close {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  color: #fff;
+  background: rgb(255 255 255 / 0.16);
+  pointer-events: auto;
+}
+.viewer-strip {
+  display: flex;
+  height: 100%;
+  overflow-x: auto;
+  overscroll-behavior: contain;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+.viewer-strip::-webkit-scrollbar {
+  display: none;
+}
+/* One photo: fitted whole, never cropped. */
+.viewer-slide {
+  display: flex;
+  flex: 0 0 100%;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  padding: calc(var(--top-inset) + 54px) 0 calc(var(--bottom-inset) + 12px);
+  scroll-snap-align: center;
+  scroll-snap-stop: always;
+}
+.viewer-slide img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+/* A long screenshot: full width, scrolled downwards. */
+.viewer-slide.tall {
+  display: block;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.viewer-slide.tall img {
+  width: 100%;
+  max-height: none;
 }
 
 /* ---- Empty states ---------------------------------------------------------- */

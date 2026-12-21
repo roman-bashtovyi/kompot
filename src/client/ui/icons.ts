@@ -8,6 +8,7 @@ export {
   Check,
   ExternalLink,
   Gift,
+  Images,
   ImagePlus,
   Inbox,
   Lightbulb,
@@ -30,4 +31,5 @@ export {
   Trash2,
   UserPlus,
   UtensilsCrossed,
+  X,
 } from 'lucide-preact';
