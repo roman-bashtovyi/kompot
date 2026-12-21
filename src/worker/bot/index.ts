@@ -1,14 +1,14 @@
 import { SpaceStore } from '../data/store';
 import { overLimit } from '../ratelimit';
-import { spaceOf } from '../spaces';
+import { spaceOf, type Space } from '../spaces';
 import { botApi } from '../telegram';
 import type { AddContext } from './add';
-import { chatFor, type CallbackQuery, type Update } from './chat';
+import { chatFor, type CallbackQuery, type Chat, type Update } from './chat';
 import { handleInbox, handleInboxChoice } from './inbox';
-import { HELP, notInSpace, TOO_FAST } from './messages';
-import { handleLeaveChoice, handleSpaceCommand, isSpaceCommand } from './onboarding';
-import { messageText, pickPhoto } from './parse';
-import { handleReminderCommand, isReminderCommand } from './settings';
+import { HELP, notInSpace, TOO_FAST, UNKNOWN_COMMAND } from './messages';
+import { handleLeaveChoice, handleSpaceCommand, SPACE_COMMANDS } from './onboarding';
+import { messageText, parseCommand, pickPhoto, type Command } from './parse';
+import { handleReminderCommand } from './settings';
 
 // The bot is a doorway into the app, and an inbox: forward or write anything
 // to it, and it lands in tasks, ideas, wishes or the shopping list.
@@ -28,13 +28,21 @@ export async function handleUpdate(env: Env, update: Update, appUrl: string): Pr
   const photo = pickPhoto(msg.photo);
   const space = await spaceOf(env.DB, msg.from.id);
 
-  if (isSpaceCommand(text)) return handleSpaceCommand(chat, text, space);
+  // Anything starting with "/" is a command: it never goes into the inbox or a list.
+  const command = parseCommand(text);
+  if (command) return handleCommand(chat, command, space);
   if (!space) return void (await chat.send(notInSpace(msg.from.id)));
-  if (text === '/help') return void (await chat.send(HELP));
-  if (isReminderCommand(text)) return handleReminderCommand(chat, text);
   if (!text && !photo) return void (await chat.send('Поки що я розумію текст, посилання і фото.'));
 
   await handleInbox(chat, addContext(env, space, msg.from.id, appUrl), msg, text, photo);
+}
+
+async function handleCommand(chat: Chat, command: Command, space: Space | null) {
+  if (SPACE_COMMANDS.includes(command.name)) return handleSpaceCommand(chat, command, space);
+  if (!space) return void (await chat.send(notInSpace(chat.from.id)));
+  if (command.name === 'help') return void (await chat.send(HELP));
+  if (command.name === 'reminder') return handleReminderCommand(chat, command.args);
+  await chat.send(UNKNOWN_COMMAND);
 }
 
 async function handleButton(env: Env, query: CallbackQuery, appUrl: string) {

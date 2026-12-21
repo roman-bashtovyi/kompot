@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { messageText, parseKeyword, pickPhoto, parseStart } from '../src/worker/bot/parse';
+import { messageText, parseCommand, parseKeyword, pickPhoto, parseStart } from '../src/worker/bot/parse';
 import { splitShopping } from '../src/worker/db';
 
 describe('parseKeyword', () => {
@@ -66,5 +66,26 @@ describe('parseStart', () => {
     expect(parseStart('/start j_short')).toBeNull();
     expect(parseStart('/start j_has spaces')).toBeNull();
     expect(parseStart('задача /start j_abcdefgh')).toBeNull();
+  });
+});
+
+describe('parseCommand', () => {
+  it('reads commands, also mistyped or addressed to the bot', () => {
+    expect(parseCommand('/newcode')).toEqual({ name: 'newcode', args: '' });
+    expect(parseCommand(' /newcode. ')).toEqual({ name: 'newcode', args: '' });
+    expect(parseCommand('/Reminder@kompot_bot 7:30')).toEqual({ name: 'reminder', args: '7:30' });
+    expect(parseCommand('/start j_abcdefgh')).toEqual({ name: 'start', args: 'j_abcdefgh' });
+  });
+
+  it('treats anything starting with a slash as a command', () => {
+    expect(parseCommand('/')).toEqual({ name: '', args: '' });
+    expect(parseCommand('/ купити хліб')?.name).toBe('');
+    expect(parseCommand('/щось')?.name).toBe('');
+  });
+
+  it('leaves ordinary text alone', () => {
+    expect(parseCommand('купити хліб')).toBeNull();
+    expect(parseCommand('https://example.com/a/b')).toBeNull();
+    expect(parseCommand('бажання /newcode')).toBeNull();
   });
 });

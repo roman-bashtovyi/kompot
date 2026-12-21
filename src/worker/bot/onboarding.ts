@@ -13,27 +13,25 @@ import {
 import { escapeHtml, startLink } from '../telegram';
 import type { CallbackQuery, Chat } from './chat';
 import { HELP, INVITE_TEXT, notInSpace } from './messages';
-import { parseStart } from './parse';
+import { parseStartParam, type Command } from './parse';
 
 // Commands about the space itself: getting in, inviting, leaving.
 
-export const SPACE_COMMANDS = ['/start', '/invite', '/newcode', '/leave'];
+/** Commands that work before someone is in a space, so they are handled here. */
+export const SPACE_COMMANDS = ['start', 'invite', 'newcode', 'leave'];
 
-/** True when the text is one of the commands handled here. */
-export const isSpaceCommand = (text: string) => SPACE_COMMANDS.some((c) => text === c || text.startsWith(`${c} `) || text.startsWith(`${c}@`));
-
-export async function handleSpaceCommand(chat: Chat, text: string, space: Space | null): Promise<void> {
-  const command = text.split(/[\s@]/)[0];
-  if (command === '/newcode') return newCode(chat, space);
-  if (command === '/invite') return space ? sendInvite(chat, space, 'Ось запрошення для твоєї людини:') : void (await chat.send(notInSpace(chat.from.id)));
-  if (command === '/leave') return askLeave(chat, space);
-  return start(chat, text, space);
+export async function handleSpaceCommand(chat: Chat, command: Command, space: Space | null): Promise<void> {
+  if (command.name === 'newcode') return newCode(chat, space);
+  if (command.name === 'invite') return space ? sendInvite(chat, space, 'Ось запрошення для твоєї людини:') : void (await chat.send(notInSpace(chat.from.id)));
+  if (command.name === 'leave') return askLeave(chat, space);
+  return start(chat, command.args, space);
 }
 
-async function start(chat: Chat, text: string, space: Space | null) {
+/** /start, with the parameter of a t.me/<bot>?start=… link if there is one. */
+async function start(chat: Chat, param: string, space: Space | null) {
   const { env, from } = chat;
   const db = env.DB;
-  const link = parseStart(text);
+  const link = parseStartParam(param);
   const alreadyIn = () => chat.send('Ти вже у своєму просторі.', [[chat.openButton('Відкрити Компот')]]);
 
   if (link?.kind === 'join') {

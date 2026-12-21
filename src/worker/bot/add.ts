@@ -8,7 +8,8 @@ import { room } from '../room';
 import { timezoneOf } from '../env';
 import type { Space } from '../spaces';
 import { botApi, escapeHtml, fetchFile } from '../telegram';
-import type { Target } from './parse';
+import { NOT_A_COMMAND_PLACE } from './messages';
+import { parseCommand, type Target } from './parse';
 
 // Turning a bot message into a task, idea, wish or shopping items.
 
@@ -27,6 +28,7 @@ export interface AddContext {
  * returns a confirmation for the chat (HTML).
  */
 export async function addFromBot(ctx: AddContext, target: Target, text: string, photoFileId: string | null = null): Promise<string> {
+  if (parseCommand(text)) return NOT_A_COMMAND_PLACE;
   const html = await insert(ctx, target, text, photoFileId);
   await room(ctx.env, ctx.space.id).changed(TABLES[target]);
   return html;
