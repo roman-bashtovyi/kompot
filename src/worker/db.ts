@@ -20,16 +20,16 @@ export function insertTask(
   return store.insert<Task>('tasks', { title, notes, assignee_id, due_date, repeat_rule, remind_time, created_by: by, created_at: Date.now() });
 }
 
-/** A wishes row as stored: the photo list is JSON text. */
-export type WishRow = Omit<Wish, 'images'> & { images: string };
+/** A wishes row as stored: the photo and link lists are JSON text. */
+export type WishRow = Omit<Wish, 'images' | 'links'> & { images: string; links: string };
 
-/** A stored wish as the code uses it. Leaves out image_url, the column replaced by images. */
-export function wishFromRow({ images, image_url: _, ...row }: WishRow & { image_url?: unknown }): Wish {
-  return { ...row, images: JSON.parse(images) as string[] };
+/** A stored wish as the code uses it. Leaves out image_url and url, the columns replaced by images and links. */
+export function wishFromRow({ images, links, image_url: _, url: __, ...row }: WishRow & { image_url?: unknown; url?: unknown }): Wish {
+  return { ...row, images: JSON.parse(images) as string[], links: JSON.parse(links) as string[] };
 }
 
 export async function insertWish(store: SpaceStore, w: WishInput, by: number): Promise<Wish> {
-  const row = await store.insert<WishRow>('wishes', { ...w, images: JSON.stringify(w.images), created_by: by, created_at: Date.now() });
+  const row = await store.insert<WishRow>('wishes', { ...w, images: JSON.stringify(w.images), links: JSON.stringify(w.links), created_by: by, created_at: Date.now() });
   return wishFromRow(row);
 }
 

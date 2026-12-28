@@ -62,6 +62,14 @@ export function messageText(msg: MessageContent): string {
   return [text, ...new Set(hidden)].filter(Boolean).join('\n');
 }
 
+/** A link in running text; punctuation after it ("https://a.example/x, or") isn't part of it. */
+export const LINK = /https?:\/\/\S*[^\s.,;!?]/g;
+
+/** Every link in the text, once each, in the order written. */
+export function findLinks(text: string): string[] {
+  return [...new Set(text.match(LINK) ?? [])];
+}
+
 export interface Command {
   /** Lower case, without the slash and the bot's @username: "reminder". Empty for a lone "/". */
   name: string;

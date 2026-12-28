@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { MAX_WISH_IMAGES, type UserId, type Wish, type WishInput } from '../../shared/types';
+import { MAX_WISH_IMAGES, MAX_WISH_LINKS, type UserId, type Wish, type WishInput } from '../../shared/types';
+import { opensInForm } from '../../shared/wishes';
 import { api } from '../api';
-import { domain } from '../format';
+import { domain, linkPath, linkSummary } from '../format';
 import { compressImage } from '../image';
 import { reportError, usePeople, useCollection } from '../store';
 import { haptic, openLink, showAlert } from '../tg';
@@ -62,7 +63,7 @@ export function WishesView({ store }: { store: WishStore }) {
           // A link opens the form, which pulls the name and photo from the page.
           if (looksLikeUrl(text)) return setEditing({ url: text });
           await store
-            .save(null, { owner_id: ownerId, title: text, url: null, price: null, images: [], notes: '' })
+            .save(null, { owner_id: ownerId, title: text, links: [], price: null, images: [], notes: '' })
             .catch(reportError);
         }}
       />
@@ -90,7 +91,7 @@ export function WishesView({ store }: { store: WishStore }) {
       </Folded>
 
       {editing ? (
-        <WishForm
+        <WishSheet
           store={store}
           wish={typeof editing === 'object' && 'id' in editing ? editing : null}
           initialUrl={typeof editing === 'object' && 'url' in editing && !('id' in editing) ? editing.url : ''}
@@ -119,31 +120,102 @@ function WishCard({ wish: w, onOpen }: { wish: Wish; onOpen: () => void }) {
           )}
         </div>
         <span class="wish-title">{w.title}</span>
-        <span class="wish-meta">{w.price ?? (w.url ? domain(w.url) : ' ')}</span>
+        <span class="wish-meta">{w.price ?? (linkSummary(w.links) || ' ')}</span>
       </button>
     </div>
   );
 }
 
-function WishForm(props: {
+interface WishSheetProps {
   store: WishStore;
   wish: Wish | null;
   initialUrl: string;
   defaultOwner: UserId | null;
   onClose: () => void;
-}) {
+}
+
+/** One wish on the whole screen: the form, or for someone else's a page to read first. */
+function WishSheet(props: WishSheetProps) {
+  const { me } = usePeople();
+  // The wish as it was when "Edit" was pressed, so live updates don't move the form.
+  const [edited, setEdited] = useState<Wish | null>(null);
+  const opened = props.wish;
+
+  if (!opened || opensInForm(opened, me.id)) return <WishForm {...props} onDone={props.onClose} />;
+  // Saving or going back returns to reading.
+  if (edited) return <WishForm {...props} wish={edited} onDone={() => setEdited(null)} />;
+  const wish = props.store.items?.find((x) => x.id === opened.id) ?? opened;
+  return <WishDetails store={props.store} wish={wish} onEdit={() => setEdited(wish)} onClose={props.onClose} />;
+}
+
+/** The photos of a wish: swipe through them, tap one to open it. */
+function Gallery({ images, onOpen }: { images: string[]; onOpen: (index: number) => void }) {
+  return (
+    <div class="wish-gallery">
+      {images.map((src, i) => (
+        <button key={src} class="wish-slide" onClick={() => onOpen(i)} aria-label={`Відкрити фото ${i + 1}`}>
+          <img src={src} alt="" />
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function WishDetails({ store, wish: w, onEdit, onClose }: { store: WishStore; wish: Wish; onEdit: () => void; onClose: () => void }) {
+  const [viewing, setViewing] = useState<number | null>(null);
+
+  return (
+    <Page title="Бажання" dirty={false} onClose={onClose} bottom={<MainButton text="Редагувати" onClick={onEdit} />}>
+      {w.images.length > 0 && <Gallery images={w.images} onOpen={setViewing} />}
+      {viewing !== null && <PhotoViewer images={w.images} start={viewing} onClose={() => setViewing(null)} />}
+
+      <div class="card editor">
+        <p class="title-input wish-text">{w.title}</p>
+        {w.price && <p class="wish-price">{w.price}</p>}
+        {w.notes && <p class="notes-input wish-text">{w.notes}</p>}
+      </div>
+
+      {w.links.length > 0 && (
+        <Actions>
+          {w.links.map((link) => (
+            <ActionButton key={link} icon={<ExternalLink size={20} />} onClick={() => openLink(link)}>
+              <span class="wish-link">
+                {domain(link)}
+                <small>{linkPath(link)}</small>
+              </span>
+            </ActionButton>
+          ))}
+        </Actions>
+      )}
+
+      <Actions>
+        <ActionButton
+          icon={w.done_at ? <RotateCcw size={20} /> : <PackageCheck size={20} />}
+          onClick={() => store.toggle(w.id).then(onClose)}
+        >
+          {w.done_at ? 'Ще не отримано' : 'Вже отримано'}
+        </ActionButton>
+      </Actions>
+      <CreatedBy id={w.created_by} at={w.created_at} />
+    </Page>
+  );
+}
+
+function WishForm(props: WishSheetProps & { onDone: () => void }) {
   const people = usePeople();
   const w = props.wish;
   const initial = {
     owner: w ? w.owner_id : props.defaultOwner,
-    url: w?.url ?? props.initialUrl,
+    // Always at least one field to type into.
+    links: w?.links.length ? w.links : [props.initialUrl],
     title: w?.title ?? '',
     price: w?.price ?? '',
     images: w?.images ?? [],
     notes: w?.notes ?? '',
   };
   const [owner, setOwner] = useState<UserId | null>(initial.owner);
-  const [url, setUrl] = useState(initial.url);
+  const [links, setLinks] = useState<string[]>(initial.links);
+  const focusNewLink = useRef(false);
   const [title, setTitle] = useState(initial.title);
   const [price, setPrice] = useState(initial.price);
   const [images, setImages] = useState<string[]>(initial.images);
@@ -153,14 +225,17 @@ function WishForm(props: {
   const [looking, setLooking] = useState(false);
   const [uploading, setUploading] = useState<{ done: number; of: number } | null>(null);
   const lastLookup = useRef('');
+  const filled = (list: string[]) => list.map((link) => link.trim()).filter(Boolean);
+  const firstLink = filled(links).find(looksLikeUrl) ?? '';
+  const setLink = (index: number, value: string) => setLinks((current) => current.map((link, i) => (i === index ? value : link)));
 
   const dirty =
-    owner !== initial.owner || url !== initial.url || title !== initial.title || price !== initial.price || images.join() !== initial.images.join() || notes !== initial.notes;
+    owner !== initial.owner || filled(links).join('\n') !== filled(initial.links).join('\n') || title !== initial.title || price !== initial.price || images.join() !== initial.images.join() || notes !== initial.notes;
 
   // When a link appears, fill in the name and photo from the page (if they're still empty).
   useEffect(() => {
-    const link = url.trim();
-    if (!looksLikeUrl(link) || link === lastLookup.current || (title && images.length)) return;
+    const link = firstLink;
+    if (!link || link === lastLookup.current || (title && images.length)) return;
     const timer = setTimeout(async () => {
       lastLookup.current = link;
       setLooking(true);
@@ -175,7 +250,7 @@ function WishForm(props: {
       }
     }, 400);
     return () => clearTimeout(timer);
-  }, [url]);
+  }, [firstLink]);
 
   async function save() {
     setBusy(true);
@@ -183,13 +258,13 @@ function WishForm(props: {
       await props.store.save(w?.id ?? null, {
         owner_id: owner,
         title,
-        url: url.trim() || null,
+        links: filled(links),
         price: price.trim() || null,
         images,
         notes,
       });
       haptic.success();
-      props.onClose();
+      props.onDone();
     } catch (err) {
       reportError(err);
       setBusy(false);
@@ -224,18 +299,12 @@ function WishForm(props: {
     <Page
       title={w ? 'Бажання' : 'Нове бажання'}
       dirty={dirty}
-      onClose={props.onClose}
+      onClose={props.onDone}
       bottom={<MainButton text={w ? 'Зберегти' : 'Додати'} disabled={!title.trim() || !!uploading || (!!w && !dirty)} progress={busy} onClick={save} />}
     >
       {images.length ? (
         <>
-          <div class="wish-gallery">
-            {images.map((src, i) => (
-              <button key={src} class="wish-slide" onClick={() => setViewing(i)} aria-label={`Відкрити фото ${i + 1}`}>
-                <img src={src} alt="" />
-              </button>
-            ))}
-          </div>
+          <Gallery images={images} onOpen={setViewing} />
           <div class="photo-strip">
             {images.map((src, i) => (
               <div key={src} class="photo-thumb">
@@ -272,9 +341,51 @@ function WishForm(props: {
       </div>
 
       <div class="card fields">
-        <Field label="Посилання" icon={<Link2 size={18} />}>
-          <input type="url" inputMode="url" value={url} placeholder="https://…" onInput={(e) => setUrl(e.currentTarget.value)} />
-        </Field>
+        {links.map((link, i) => (
+          <div class="field" key={i}>
+            <span class="field-icon">
+              <Link2 size={18} />
+            </span>
+            <span class="field-body">
+              <span class="field-label">{links.length > 1 ? `Посилання ${i + 1}` : 'Посилання'}</span>
+              <input
+                type="url"
+                inputMode="url"
+                value={link}
+                placeholder="https://…"
+                aria-label={`Посилання ${i + 1}`}
+                ref={(el) => {
+                  if (!el || !focusNewLink.current || i !== links.length - 1) return;
+                  focusNewLink.current = false;
+                  el.focus();
+                }}
+                onInput={(e) => setLink(i, e.currentTarget.value)}
+              />
+            </span>
+            {looksLikeUrl(link.trim()) && (
+              <button class="field-button" aria-label="Відкрити сторінку" onClick={() => openLink(link.trim())}>
+                <ExternalLink size={18} />
+              </button>
+            )}
+            {links.length > 1 && (
+              <button class="field-button remove" aria-label="Прибрати посилання" onClick={() => setLinks((current) => current.filter((_, j) => j !== i))}>
+                <X size={18} />
+              </button>
+            )}
+          </div>
+        ))}
+        {links.length < MAX_WISH_LINKS && (
+          <button
+            class="action field-add"
+            onClick={() => {
+              focusNewLink.current = true;
+              setLinks((current) => [...current, '']);
+            }}
+          >
+            <Plus size={18} />
+            <span>Додати посилання</span>
+          </button>
+        )}
         <Field label="Ціна" icon={<Tag size={18} />}>
           <input value={price} onInput={(e) => setPrice(e.currentTarget.value)} placeholder="Наприклад, 1200 грн" maxLength={50} />
         </Field>
@@ -289,11 +400,6 @@ function WishForm(props: {
       {w && (
         <>
           <Actions>
-            {w.url && (
-              <ActionButton icon={<ExternalLink size={20} />} onClick={() => openLink(w.url!)}>
-                Відкрити сторінку
-              </ActionButton>
-            )}
             <ActionButton
               icon={w.done_at ? <RotateCcw size={20} /> : <PackageCheck size={20} />}
               onClick={() => props.store.toggle(w.id).then(props.onClose)}
