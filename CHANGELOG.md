@@ -6,6 +6,28 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-28
+
+### Added
+
+- Up to 10 links per wish, for other shops or variants of the same thing. The
+  card shows the first shop and how many more; a message to the bot keeps every
+  link in it.
+- A page to read a wish: your partner's and shared wishes open with their
+  photos, notes and links, and "Edit" shows the form. Your own and new ones open
+  straight in the form, as before.
+
+### Changed
+
+- Existing wishes keep their link as the first one (migration 0013).
+
+### Fixed
+
+- A link typed without `https://` is saved with it, and a text that isn't a
+  link is named as such instead of blaming the connection.
+- A photo removed from a wish with a link no longer comes back the next time the
+  wish is opened.
+
 ## [1.1.0] - 2026-12-21
 
 ### Added
@@ -65,7 +87,8 @@ First public release.
 - Unit and integration tests on a local Worker and D1; CI, CodeQL and a
   release workflow that deploys to Cloudflare.
 
-[Unreleased]: https://github.com/roman-bashtovyi/kompot/compare/v1.1.0...HEAD
+[Unreleased]: https://github.com/roman-bashtovyi/kompot/compare/v1.2.0...HEAD
+[1.2.0]: https://github.com/roman-bashtovyi/kompot/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/roman-bashtovyi/kompot/compare/v1.0.1...v1.1.0
 [1.0.1]: https://github.com/roman-bashtovyi/kompot/compare/v1.0.0...v1.0.1
 [1.0.0]: https://github.com/roman-bashtovyi/kompot/releases/tag/v1.0.0

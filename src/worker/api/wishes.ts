@@ -1,12 +1,12 @@
 import { Hono } from 'hono';
 import { HTTPException } from 'hono/http-exception';
-import { MAX_WISH_IMAGES, type Wish, type WishInput } from '../../shared/types';
+import { MAX_WISH_IMAGES, MAX_WISH_LINKS, type Wish, type WishInput } from '../../shared/types';
 import { announceWish } from '../announce';
 import type { SpaceStore } from '../data/store';
 import { insertWish, wishFromRow, type WishRow } from '../db';
 import type { AppEnv } from '../env';
 import { fileKeyOf, signImages } from '../files';
-import { body, idParam, imageList, optionalText, optionalUrl, personOrShared, requiredText } from '../input';
+import { body, idParam, imageList, linkList, optionalText, optionalUrl, personOrShared, requiredText } from '../input';
 import { linkPreview } from '../preview';
 import { appUrlOf, lifecycleRoutes, oneOr404, toggleRoute, type Present } from './common';
 
@@ -26,7 +26,7 @@ async function readInput(data: Record<string, unknown>, members: number[], store
   return {
     owner_id: personOrShared(data.owner_id, 'owner_id', members),
     title: requiredText(data.title, 'title', 200),
-    url: optionalUrl(data.url, 'url'),
+    links: linkList(data.links, 'links', MAX_WISH_LINKS),
     price: optionalText(data.price, 'price', 50),
     images,
     notes: optionalText(data.notes, 'notes', 2000) ?? '',
@@ -55,17 +55,16 @@ wishes.put('/:id', async (c) => {
   const wish = await c.var.store.update<WishRow>(
     'wishes',
     idParam(c.req.param('id')),
-    'owner_id = ?, title = ?, url = ?, price = ?, images = ?, notes = ?',
+    'owner_id = ?, title = ?, links = ?, price = ?, images = ?, notes = ?',
     i.owner_id,
     i.title,
-    i.url,
+    JSON.stringify(i.links),
     i.price,
     JSON.stringify(i.images),
     i.notes,
   );
   return oneOr404(c, wish, present);
 });
-
 
 /** Mark as received / not yet. */
 toggleRoute<WishRow>(wishes, 'wishes', present);

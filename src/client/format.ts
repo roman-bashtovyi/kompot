@@ -44,6 +44,23 @@ export function domain(url: string): string {
   }
 }
 
+/** What a card says about the links: "shop.example +2". */
+export function linkSummary(links: string[]): string {
+  if (!links.length) return '';
+  const first = domain(links[0]!);
+  return links.length > 1 ? `${first} +${links.length - 1}` : first;
+}
+
+/** The part after the domain, which tells variants in one shop apart. */
+export function linkPath(url: string): string {
+  try {
+    const { pathname, search } = new URL(url);
+    return pathname === '/' && !search ? '' : decodeURI(pathname + search);
+  } catch {
+    return '';
+  }
+}
+
 export function greeting(hour = new Date().getHours()): string {
   if (hour < 5) return 'Доброї ночі';
   if (hour < 12) return 'Доброго ранку';

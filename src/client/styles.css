@@ -988,7 +988,9 @@ main {
   padding: 11px 16px;
 }
 .field + .field::before,
-.action + .action::before {
+.action + .action::before,
+.field-add::before,
+.field-add + .field::before {
   content: '';
   position: absolute;
   top: 0;
@@ -1013,6 +1015,54 @@ main {
   margin-bottom: 2px;
   font-size: 13px;
   color: var(--hint);
+}
+
+/* "Open" and "remove" next to a link. */
+.field-button {
+  flex: none;
+  align-self: center;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  color: var(--link);
+  background: var(--tint);
+}
+.field-button.remove {
+  color: var(--hint);
+}
+
+.field-add {
+  gap: 12px;
+}
+
+/* ---- A wish to read --------------------------------------------------------- */
+
+.wish-text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.wish-price {
+  margin-top: 6px;
+  font-weight: 500;
+}
+
+.wish-link {
+  flex: 1;
+  min-width: 0;
+  padding: 8px 0;
+  text-align: left;
+}
+.wish-link small {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  font-size: 13px;
+  color: var(--hint);
+  word-break: break-all;
 }
 
 .person-picker {

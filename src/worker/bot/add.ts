@@ -1,4 +1,5 @@
 import { todayIn } from '../../shared/dates';
+import { MAX_WISH_LINKS } from '../../shared/types';
 import { announceIdea, announceTask, announceWish } from '../announce';
 import type { Collection, SpaceStore } from '../data/store';
 import { insertIdea, insertShopping, insertTask, insertWish, MAX_FILE_BYTES, splitShopping } from '../db';
@@ -9,7 +10,7 @@ import { timezoneOf } from '../env';
 import type { Space } from '../spaces';
 import { botApi, escapeHtml, fetchFile } from '../telegram';
 import { NOT_A_COMMAND_PLACE } from './messages';
-import { parseCommand, type Target } from './parse';
+import { findLinks, LINK, parseCommand, type Target } from './parse';
 
 // Turning a bot message into a task, idea, wish or shopping items.
 
@@ -41,14 +42,17 @@ async function insert({ env, space, store, userId, appUrl }: AddContext, target:
     return `🛒 Додано в покупки:\n${items.map((i) => `• ${escapeHtml(i.title)}`).join('\n')}`;
   }
   if (target === 'wish') {
-    const url = text.match(/https?:\/\/\S+/)?.[0] ?? null;
-    const rest = titleAndNotes(url ? text.replace(url, ' ') : text);
+    const links = findLinks(text).slice(0, MAX_WISH_LINKS);
+    // Without the links, and without the commas that stood between them.
+    const words = text.replace(LINK, (link) => (links.includes(link) ? ' ' : link)).replace(/[ \t]+[,;]+(?=\s|$)/g, '');
+    const rest = titleAndNotes(words);
+    const url = links[0];
     const preview = url ? await linkPreview(url) : { title: null, image_url: null };
     // A photo sent along (usually a screenshot) wins over the page's picture.
     const photo = photoFileId ? await savePhoto(env, store, photoFileId, userId) : null;
     const title = rest.title || preview.title || (url ? new URL(url).hostname.replace(/^www\./, '') : 'Бажання з фото');
     const image = photo ?? preview.image_url;
-    const wish = await insertWish(store, { owner_id: userId, title, url, price: null, images: image ? [image] : [], notes: rest.notes }, userId);
+    const wish = await insertWish(store, { owner_id: userId, title, links, price: null, images: image ? [image] : [], notes: rest.notes }, userId);
     await announceWish(env, space, wish, userId, appUrl);
     return `🎁 Додано у твій вішлист: <b>${escapeHtml(title)}</b>`;
   }
