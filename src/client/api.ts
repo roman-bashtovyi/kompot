@@ -1,5 +1,5 @@
 import type { Settings } from '../shared/settings';
-import type { Idea, IdeaInput, LinkPreview, Me, ShoppingInput, ShoppingItem, Task, TaskInput, Wish, WishInput } from '../shared/types';
+import type { About, AboutItem, Idea, IdeaInput, LinkPreview, Me, ShoppingInput, ShoppingItem, Task, TaskInput, Wish, WishInput } from '../shared/types';
 import { tg } from './tg';
 
 export class ApiError extends Error {
@@ -72,6 +72,11 @@ export const api = {
     get: () => request<Settings>('GET', '/settings'),
     /** Partial update; returns all settings as saved. */
     update: (change: { remind_at?: string | null; notify?: Partial<Settings['notify']> }) => request<Settings>('PUT', '/settings', change),
+  },
+  about: {
+    get: () => request<About>('GET', '/about'),
+    /** Replaces my own lines; returns both people's. */
+    save: (items: AboutItem[]) => request<About>('PUT', '/about', { items }),
   },
   tasks: collection<Task, TaskInput>('tasks'),
   shopping: {
