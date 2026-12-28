@@ -7,6 +7,7 @@ import { shopping } from './api/shopping';
 import { settings } from './api/settings';
 import { tasks } from './api/tasks';
 import { wishes } from './api/wishes';
+import { about } from './api/about';
 import { safeEqual, validateInitData, type InitDataUser } from './auth';
 import { COLLECTIONS, SpaceStore, type Collection } from './data/store';
 import { MAX_FILE_BYTES } from './db';
@@ -206,6 +207,7 @@ api.route('/shopping', shopping);
 api.route('/wishes', wishes);
 api.route('/ideas', ideas);
 api.route('/settings', settings);
+api.route('/about', about);
 
 app.route('/api', api);
 

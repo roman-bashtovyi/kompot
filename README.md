@@ -20,6 +20,7 @@ The interface is in Ukrainian.
 - **Shopping list** you can fill several items at a time ("milk, bread, cheese").
 - **Wishlists**: mine, my partner's and a shared one. Paste a link to pull the title and picture from the page, or add up to 10 photos and screenshots; tap one to swipe through them full screen. A wish can hold several links, and your partner's and shared wishes open to read, with editing one tap away.
 - **Ideas** for trips, things to do and food to try.
+- **About me**: sizes, favourite things and your own fields, for your partner to check before choosing a present. Tap an avatar in the header.
 - **Bot as an inbox**: forward or send any message to the bot. A leading keyword (`задача`, `купити`, `бажання`, `ідея`) files it; otherwise the bot asks with buttons.
 - **Live updates** over WebSockets: what your partner adds shows up without a reload.
 - **Notifications** about what your partner adds, switchable per kind. Shopping items are batched into one message.

@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'preact/hooks';
 import { NOTIFICATION_KINDS, type NotificationKind, type Settings } from '../../shared/settings';
 import { api } from '../api';
-import { useToast } from '../store';
+import { usePeople, useToast } from '../store';
 import { haptic } from '../tg';
 import { Bell, CircleHelp } from '../ui/icons';
-import { Page, SectionLabel } from '../ui/kit';
+import { Avatar, Page, SectionLabel } from '../ui/kit';
+import { AboutPage, type AboutOwner } from './about';
 import { HelpPage } from './help';
 
 const KIND_LABELS: Record<NotificationKind, string> = {
@@ -18,6 +19,8 @@ const KIND_LABELS: Record<NotificationKind, string> = {
 export function SettingsPage({ onClose }: { onClose: () => void }) {
   const [settings, setSettings] = useState<Settings | null>(null);
   const [helpOpen, setHelpOpen] = useState(false);
+  const [about, setAbout] = useState<AboutOwner | null>(null);
+  const { me, partner } = usePeople();
   const toast = useToast();
 
   useEffect(() => {
@@ -35,6 +38,7 @@ export function SettingsPage({ onClose }: { onClose: () => void }) {
   }
 
   if (helpOpen) return <HelpPage onClose={() => setHelpOpen(false)} />;
+  if (about) return <AboutPage owner={about} onClose={() => setAbout(null)} />;
 
   return (
     <Page title="Налаштування" dirty={false} onClose={onClose}>
@@ -64,7 +68,21 @@ export function SettingsPage({ onClose }: { onClose: () => void }) {
         </>
       )}
 
+      <SectionLabel>Розміри й уподобання</SectionLabel>
       <div class="card settings">
+        <button class="setting" onClick={() => setAbout('me')}>
+          <Avatar user={me} size={24} />
+          <span>Про мене</span>
+        </button>
+        {partner && (
+          <button class="setting" onClick={() => setAbout('partner')}>
+            <Avatar user={partner} size={24} />
+            <span>{partner.first_name}</span>
+          </button>
+        )}
+      </div>
+
+      <div class="card settings about-help">
         <button class="setting action" onClick={() => setHelpOpen(true)}>
           <CircleHelp size={20} />
           Як користуватися ботом

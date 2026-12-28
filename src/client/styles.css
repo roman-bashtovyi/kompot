@@ -146,6 +146,11 @@ p {
   margin-bottom: 14px;
 }
 
+.hero-avatar {
+  display: grid;
+  border-radius: 50%;
+}
+
 .hero-button {
   display: grid;
   place-items: center;
@@ -1039,6 +1044,17 @@ main {
 
 /* ---- A wish to read --------------------------------------------------------- */
 
+/* ---- About me ---------------------------------------------------------------- */
+
+.about-name {
+  font-size: 13px;
+  color: var(--hint);
+}
+
+.about-help {
+  margin-top: 24px;
+}
+
 .wish-text {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
@@ -1313,6 +1329,9 @@ main {
 }
 .setting > span {
   flex: 1;
+}
+.setting > .avatar {
+  flex: none;
 }
 .setting > svg {
   flex: none;

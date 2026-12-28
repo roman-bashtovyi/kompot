@@ -9,6 +9,7 @@ import { haptic, inTelegram, onResume, shareLink, supports, tg } from './tg';
 import { House } from './ui/house';
 import { Archive, Gift, ListTodo, Lock, Settings as SettingsIcon, ShoppingCart, Sparkles, UserPlus } from './ui/icons';
 import { Avatar, ToastView } from './ui/kit';
+import { AboutPage, type AboutOwner } from './views/about';
 import { ArchivePage } from './views/archive';
 import { SettingsPage } from './views/settings';
 import { IdeasView } from './views/ideas';
@@ -64,6 +65,7 @@ function Home() {
   const [tab, setTab] = useState<Tab>(() => (localStorage.getItem('tab') as Tab | null) ?? 'tasks');
   const [archiveOpen, setArchiveOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [about, setAbout] = useState<AboutOwner | null>(null);
 
   useEffect(() => {
     localStorage.setItem('tab', tab);
@@ -72,7 +74,7 @@ function Home() {
 
   return (
     <div class="app" data-tab={tab}>
-      <Hero tasks={tasks} onArchive={() => setArchiveOpen(true)} onSettings={() => setSettingsOpen(true)} />
+      <Hero tasks={tasks} onAbout={setAbout} onArchive={() => setArchiveOpen(true)} onSettings={() => setSettingsOpen(true)} />
       <main>
         {tab === 'tasks' && <TasksView store={tasks} />}
         {tab === 'shopping' && <ShoppingView store={shopping} />}
@@ -98,12 +100,23 @@ function Home() {
       </nav>
       {archiveOpen && <ArchivePage tasks={tasks} wishes={wishes} ideas={ideas} onClose={() => setArchiveOpen(false)} />}
       {settingsOpen && <SettingsPage onClose={() => setSettingsOpen(false)} />}
+      {about && <AboutPage owner={about} onClose={() => setAbout(null)} />}
     </div>
   );
 }
 
 /** Both of you, a greeting and what's on your plate today. */
-function Hero({ tasks, onArchive, onSettings }: { tasks: TaskStore; onArchive: () => void; onSettings: () => void }) {
+function Hero({
+  tasks,
+  onAbout,
+  onArchive,
+  onSettings,
+}: {
+  tasks: TaskStore;
+  onAbout: (owner: AboutOwner) => void;
+  onArchive: () => void;
+  onSettings: () => void;
+}) {
   const { me, partner, invite_link } = usePeople();
   const mine = (tasks.items ?? []).filter((t) => !t.done_at && !t.archived_at && (t.assignee_id === me.id || t.assignee_id === null));
   const today = isoDate();
@@ -120,9 +133,13 @@ function Hero({ tasks, onArchive, onSettings }: { tasks: TaskStore; onArchive: (
     <header class="hero">
       <div class="hero-text">
         <div class="hero-people">
-          <Avatar user={me} size={30} />
+          <button class="hero-avatar" aria-label="Про мене" onClick={() => onAbout('me')}>
+            <Avatar user={me} size={30} />
+          </button>
           {partner ? (
-            <Avatar user={partner} size={30} />
+            <button class="hero-avatar" aria-label={`Про: ${partner.first_name}`} onClick={() => onAbout('partner')}>
+              <Avatar user={partner} size={30} />
+            </button>
           ) : (
             invite_link && (
               <button class="hero-button" aria-label="Запросити свою людину" onClick={() => shareLink(invite_link, INVITE_TEXT)}>

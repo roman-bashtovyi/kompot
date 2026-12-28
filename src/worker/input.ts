@@ -1,5 +1,6 @@
 import { HTTPException } from 'hono/http-exception';
 import { formatTime, parseTime } from '../shared/settings';
+import { MAX_ABOUT_ITEMS, MAX_ABOUT_NAME, MAX_ABOUT_VALUE, type AboutItem } from '../shared/types';
 import { toLink } from '../shared/wishes';
 import { filePath, fileKeyOf } from './files';
 
@@ -75,6 +76,22 @@ export function linkList(value: unknown, field: string, max: number): string[] {
   const links = [...new Set(typed.map((item) => toLink(item) ?? bad(`${field} must be a list of links`)))];
   if (links.length > max) bad(`${field} can have at most ${max} links`);
   return links;
+}
+
+/** "About me" lines: each needs both a name and a value; blank lines are dropped. */
+export function aboutList(value: unknown, field: string): AboutItem[] {
+  if (!Array.isArray(value)) bad(`${field} must be a list`);
+  const items = value.flatMap((item) => {
+    if (!item || typeof item !== 'object') bad(`${field} must be a list of names and values`);
+    const raw = item as Record<string, unknown>;
+    const name = optionalText(raw.name, `${field}.name`, MAX_ABOUT_NAME);
+    const text = optionalText(raw.value, `${field}.value`, MAX_ABOUT_VALUE);
+    if (!name && !text) return [];
+    if (!name || !text) bad(`${field} need both a name and a value`);
+    return [{ name, value: text }];
+  });
+  if (items.length > MAX_ABOUT_ITEMS) bad(`${field} can have at most ${MAX_ABOUT_ITEMS} lines`);
+  return items;
 }
 
 export function optionalDate(value: unknown, field: string): string | null {

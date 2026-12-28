@@ -88,6 +88,22 @@ export type WishInput = Pick<Wish, 'owner_id' | 'title' | 'links' | 'price' | 'i
 /** How many photos one wish can have. */
 export const MAX_WISH_IMAGES = 10;
 
+/** One line of "About me": a name the person chose and its value. */
+export interface AboutItem {
+  name: string;
+  value: string;
+}
+
+/** What each of the two has written about themselves. */
+export interface About {
+  mine: AboutItem[];
+  partner: AboutItem[];
+}
+
+export const MAX_ABOUT_ITEMS = 30;
+export const MAX_ABOUT_NAME = 40;
+export const MAX_ABOUT_VALUE = 200;
+
 /** How many links one wish can have. */
 export const MAX_WISH_LINKS = 10;
 export type IdeaInput = Pick<Idea, 'title' | 'notes' | 'category'>;

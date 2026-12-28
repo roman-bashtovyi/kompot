@@ -10,6 +10,9 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- "About me": sizes, favourite flowers or coffee, and any line with your own
+  name and value. Each person edits theirs and reads the other's, from the
+  avatars in the header or from the settings (migration 0014).
 - Up to 10 links per wish, for other shops or variants of the same thing. The
   card shows the first shop and how many more; a message to the bot keeps every
   link in it.
