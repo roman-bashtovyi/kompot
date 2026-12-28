@@ -1,5 +1,6 @@
 import { HTTPException } from 'hono/http-exception';
 import { formatTime, parseTime } from '../shared/settings';
+import { toLink } from '../shared/wishes';
 import { filePath, fileKeyOf } from './files';
 
 // Small, explicit validators for request bodies. Each throws a 400 on bad input.
@@ -63,11 +64,15 @@ export function imageList(value: unknown, field: string, max: number): string[] 
   return images;
 }
 
-/** A list of links; empty entries and repeats are dropped, the order is kept. */
+/**
+ * A list of web links, with or without https://; empty entries and repeats are
+ * dropped, the order is kept.
+ */
 export function linkList(value: unknown, field: string, max: number): string[] {
   if (value == null) return [];
   if (!Array.isArray(value)) bad(`${field} must be a list of links`);
-  const links = [...new Set(value.map((item) => optionalUrl(item, field)).filter((link) => link !== null))];
+  const typed = value.map((item) => optionalText(item, field, 2000)).filter((item) => item !== null);
+  const links = [...new Set(typed.map((item) => toLink(item) ?? bad(`${field} must be a list of links`)))];
   if (links.length > max) bad(`${field} can have at most ${max} links`);
   return links;
 }

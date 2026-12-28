@@ -72,9 +72,14 @@ describe('links on a wish', () => {
   });
 
   it('must be a list of web links', async () => {
-    for (const links of ['https://shop.example/a', [42], ['javascript:alert(1)'], ['shop.example']]) {
+    for (const links of ['https://shop.example/a', [42], ['javascript:alert(1)'], ['just words']]) {
       expect((await me().post('/wishes', { title: 'Bad', links })).status).toBe(400);
     }
+  });
+
+  it('are saved with https:// when typed without it', async () => {
+    const res = await me().post('/wishes', { title: 'Без протоколу', links: ['shop.example/bag', ' www.shop.example '] });
+    expect(res.data.links).toEqual(['https://shop.example/bag', 'https://www.shop.example/']);
   });
 
   it('are all taken from a message to the bot', async () => {

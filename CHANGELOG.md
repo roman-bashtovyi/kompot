@@ -21,6 +21,13 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 - Existing wishes keep their link as the first one (migration 0013).
 
+### Fixed
+
+- A link typed without `https://` is saved with it, and a text that isn't a
+  link is named as such instead of blaming the connection.
+- A photo removed from a wish with a link no longer comes back the next time the
+  wish is opened.
+
 ## [1.1.0] - 2026-12-21
 
 ### Added

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { MAX_WISH_IMAGES, MAX_WISH_LINKS, type UserId, type Wish, type WishInput } from '../../shared/types';
-import { opensInForm } from '../../shared/wishes';
+import { linkToPreview, opensInForm, toLink } from '../../shared/wishes';
 import { api } from '../api';
 import { domain, linkPath, linkSummary } from '../format';
 import { compressImage } from '../image';
@@ -27,8 +27,6 @@ import { PhotoViewer } from '../ui/viewer';
 
 export type WishStore = ReturnType<typeof useCollection<Wish, WishInput>>;
 type Owner = 'me' | 'partner' | 'shared';
-
-const looksLikeUrl = (text: string) => /^https?:\/\/\S+$/i.test(text);
 
 export function WishesView({ store }: { store: WishStore }) {
   const people = usePeople();
@@ -61,7 +59,9 @@ export function WishesView({ store }: { store: WishStore }) {
         placeholder="Встав посилання або напиши назву…"
         onSubmit={async (text) => {
           // A link opens the form, which pulls the name and photo from the page.
-          if (looksLikeUrl(text)) return setEditing({ url: text });
+          // A bare domain could be a name ("Booking.com"), so it needs a path or "www.".
+          const link = /\/|^www\./i.test(text) ? toLink(text) : null;
+          if (link) return setEditing({ url: link });
           await store
             .save(null, { owner_id: ownerId, title: text, links: [], price: null, images: [], notes: '' })
             .catch(reportError);
@@ -226,7 +226,7 @@ function WishForm(props: WishSheetProps & { onDone: () => void }) {
   const [uploading, setUploading] = useState<{ done: number; of: number } | null>(null);
   const lastLookup = useRef('');
   const filled = (list: string[]) => list.map((link) => link.trim()).filter(Boolean);
-  const firstLink = filled(links).find(looksLikeUrl) ?? '';
+  const newLink = linkToPreview(links, w?.links ?? []);
   const setLink = (index: number, value: string) => setLinks((current) => current.map((link, i) => (i === index ? value : link)));
 
   const dirty =
@@ -234,7 +234,7 @@ function WishForm(props: WishSheetProps & { onDone: () => void }) {
 
   // When a link appears, fill in the name and photo from the page (if they're still empty).
   useEffect(() => {
-    const link = firstLink;
+    const link = newLink;
     if (!link || link === lastLookup.current || (title && images.length)) return;
     const timer = setTimeout(async () => {
       lastLookup.current = link;
@@ -250,9 +250,14 @@ function WishForm(props: WishSheetProps & { onDone: () => void }) {
       }
     }, 400);
     return () => clearTimeout(timer);
-  }, [firstLink]);
+  }, [newLink]);
 
   async function save() {
+    const wrong = links.findIndex((link) => link.trim() && !toLink(link));
+    if (wrong >= 0) {
+      haptic.error();
+      return void showAlert(`Посилання ${wrong + 1} не схоже на адресу сторінки. Перевір його.`);
+    }
     setBusy(true);
     try {
       await props.store.save(w?.id ?? null, {
@@ -362,8 +367,8 @@ function WishForm(props: WishSheetProps & { onDone: () => void }) {
                 onInput={(e) => setLink(i, e.currentTarget.value)}
               />
             </span>
-            {looksLikeUrl(link.trim()) && (
-              <button class="field-button" aria-label="Відкрити сторінку" onClick={() => openLink(link.trim())}>
+            {toLink(link) && (
+              <button class="field-button" aria-label="Відкрити сторінку" onClick={() => openLink(toLink(link)!)}>
                 <ExternalLink size={18} />
               </button>
             )}
