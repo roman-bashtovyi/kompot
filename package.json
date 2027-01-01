@@ -19,17 +19,17 @@
     "test:unit": "vitest run --exclude test/integration/**"
   },
   "dependencies": {
-    "hono": "^5.0.3",
-    "lucide-preact": "^1.94.0",
+    "hono": "^5.0.6",
+    "lucide-preact": "^1.96.0",
     "preact": "^11.3.0"
   },
   "devDependencies": {
     "@preact/preset-vite": "^2.10.6",
     "@types/telegram-web-app": "^10.1.0",
     "typescript": "^7.1.2",
-    "vite": "^8.4.4",
+    "vite": "^8.4.6",
     "vitest": "^5.1.2",
-    "wrangler": "^4.176.0"
+    "wrangler": "^4.177.0"
   },
   "engines": {
     "node": ">=22.19"
